@@ -58,6 +58,7 @@ public class DashboardFrame extends JFrame {
         daftar("Laporan", Ikon.LAPORAN, new LaporanPanel(sistem, segarkan));
         daftar("Transaksi Harian", Ikon.TRANSAKSI, new TransaksiPanel(sistem, segarkan));
         daftar("Rekomendasi Hiburan", Ikon.HIBURAN, new HiburanPanel(sistem, segarkan));
+        daftar("Utang & Patungan", Ikon.UTANG, new UtangPanel(sistem, segarkan));
         daftar("Riwayat Peringatan", Ikon.PERINGATAN, new PeringatanPanel(sistem, segarkan));
         daftar("Pengaturan", Ikon.PENGATURAN, new PengaturanPanel(sistem, segarkan));
 
@@ -97,7 +98,7 @@ public class DashboardFrame extends JFrame {
             nav.add(kiri(menu.get(n)));
         }
         nav.add(kiri(judulKelompok("Harian")));
-        for (String n : new String[] {"Transaksi Harian", "Rekomendasi Hiburan", "Riwayat Peringatan"}) {
+        for (String n : new String[] {"Transaksi Harian", "Rekomendasi Hiburan", "Utang & Patungan", "Riwayat Peringatan"}) {
             nav.add(kiri(menu.get(n)));
         }
         javax.swing.JScrollPane gulirNav = new javax.swing.JScrollPane(nav,
@@ -167,7 +168,7 @@ public class DashboardFrame extends JFrame {
         JLabel l = new JLabel(teks);
         l.setFont(Tema.tebal(11.5f));
         l.setForeground(Tema.SIDEBAR_REDUP);
-        l.setBorder(BorderFactory.createEmptyBorder(14, 12, 4, 0));
+        l.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 0));
         l.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         return l;
     }
@@ -245,8 +246,8 @@ public class DashboardFrame extends JFrame {
             setOpaque(false);
             setRolloverEnabled(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-            setPreferredSize(new Dimension(LEBAR_SIDEBAR - 24, 38));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+            setPreferredSize(new Dimension(LEBAR_SIDEBAR - 24, 36));
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) {

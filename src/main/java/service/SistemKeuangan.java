@@ -23,6 +23,7 @@ import model.PengeluaranTetap;
 import model.Peringatan;
 import model.PresetTransaksi;
 import model.TujuanTabungan;
+import model.Utang;
 import model.TargetTabungan;
 import model.TempatHiburan;
 import model.TierAnggaran;
@@ -66,6 +67,10 @@ public class SistemKeuangan {
     private final List<Kota> daftarKota = new ArrayList<>();
     private final List<PresetTransaksi> daftarPreset = new ArrayList<>();
     private final List<TujuanTabungan> daftarTujuan = new ArrayList<>();
+    private final List<Utang> daftarUtang = new ArrayList<>();
+
+    /** Batas jumlah catatan utang-piutang (lunas maupun belum). */
+    public static final int MAKS_UTANG = 200;
 
     /** Batas jumlah tujuan tabungan. */
     public static final int MAKS_TUJUAN = 10;
@@ -127,6 +132,8 @@ public class SistemKeuangan {
         daftarPreset.addAll(repository.muatPreset());
         daftarTujuan.clear();
         daftarTujuan.addAll(repository.muatTujuan());
+        daftarUtang.clear();
+        daftarUtang.addAll(repository.muatUtang());
         hitungUlangAnggaran();
     }
 
@@ -144,6 +151,7 @@ public class SistemKeuangan {
             repository.simpanPeringatan(daftarPeringatan);
             repository.simpanPreset(daftarPreset);
             repository.simpanTujuan(daftarTujuan);
+            repository.simpanUtang(daftarUtang);
             config.simpan();
         } catch (IOException e) {
             throw new IllegalStateException("Perubahan tercatat, tetapi gagal disimpan ke file: " + e.getMessage(), e);
@@ -579,6 +587,129 @@ public class SistemKeuangan {
         }
         if (tenggatBaru != null && !tenggatBaru.isAfter(hariIni())) {
             throw new IllegalArgumentException("Tenggat harus setelah hari ini.");
+        }
+    }
+
+    // =====================================================================
+    // UTANG & PATUNGAN (catatan saja, tidak mengubah saldo)
+    // =====================================================================
+
+    /** Belum lunas lebih dulu, lalu yang terbaru di atas. */
+    public List<Utang> getDaftarUtang() {
+        List<Utang> hasil = new ArrayList<>(daftarUtang);
+        hasil.sort(java.util.Comparator.comparing(Utang::isLunas)
+                .thenComparing(Utang::getTanggal, java.util.Comparator.reverseOrder()));
+        return hasil;
+    }
+
+    public Utang tambahUtang(Utang.Jenis jenis, String orang, String keterangan, long nominal, LocalDate tanggal) {
+        Utang baru = new Utang(buatId("UTG"), jenis, orang, keterangan, nominal, tanggal, false);
+        cekTanggalUtang(tanggal);
+        cekKapasitasUtang(1);
+        daftarUtang.add(baru);
+        simpanSemua();
+        return baru;
+    }
+
+    public void ubahUtang(String idUtang, Utang.Jenis jenis, String orang, String keterangan, long nominal,
+                          LocalDate tanggal) {
+        Utang u = cariUtang(idUtang);
+        new Utang(idUtang, jenis, orang, keterangan, nominal, tanggal, u.isLunas()); // validasi dulu
+        cekTanggalUtang(tanggal);
+        u.ubah(jenis, orang, keterangan, nominal, tanggal);
+        simpanSemua();
+    }
+
+    public void setLunas(String idUtang, boolean lunas) {
+        cariUtang(idUtang).setLunas(lunas);
+        simpanSemua();
+    }
+
+    public void hapusUtang(String idUtang) {
+        daftarUtang.remove(cariUtang(idUtang));
+        simpanSemua();
+    }
+
+    public Utang cariUtang(String idUtang) {
+        for (Utang u : daftarUtang) {
+            if (u.getIdUtang().equals(idUtang)) {
+                return u;
+            }
+        }
+        throw new IllegalArgumentException("Catatan utang tidak ditemukan.");
+    }
+
+    /**
+     * Bagi tagihan yang Anda bayar dengan teman-teman: tiap teman mendapat catatan piutang sebesar
+     * bagian rata (termasuk Anda), dibulatkan ke atas ke rupiah terdekat.
+     *
+     * @param teman nama-nama teman; kosong diabaikan, nama ganda ditolak
+     */
+    public List<Utang> tambahPatungan(String keterangan, long total, List<String> teman, LocalDate tanggal) {
+        String ket = Validasi.teksWajib(keterangan, "Keterangan patungan");
+        Validasi.nominalPositif(total, "Total tagihan");
+        List<String> nama = rapikanNamaTeman(teman);
+        cekTanggalUtang(tanggal);
+        cekKapasitasUtang(nama.size());
+        long bagian = bagianPatungan(total, nama.size());
+        List<Utang> baru = new ArrayList<>();
+        for (String n : nama) {
+            baru.add(new Utang(buatId("UTG"), Utang.Jenis.PIUTANG, n, ket, bagian, tanggal, false));
+        }
+        daftarUtang.addAll(baru);
+        simpanSemua();
+        return baru;
+    }
+
+    /** Bagian tiap orang bila {@code total} dibagi rata ke {@code jumlahTeman} teman ditambah Anda. */
+    public static long bagianPatungan(long total, int jumlahTeman) {
+        int orang = Math.max(1, jumlahTeman + 1);
+        return (total + orang - 1) / orang;
+    }
+
+    /** Nama teman dari daftar (boleh berisi spasi/kosong), unik tanpa membedakan huruf besar-kecil. */
+    public static List<String> rapikanNamaTeman(List<String> teman) {
+        List<String> hasil = new ArrayList<>();
+        for (String t : teman == null ? List.<String>of() : teman) {
+            if (t == null || t.isBlank()) {
+                continue;
+            }
+            String n = Validasi.teksWajib(t, "Nama teman");
+            for (String ada : hasil) {
+                if (ada.equalsIgnoreCase(n)) {
+                    throw new IllegalArgumentException("Nama teman \"" + n + "\" ditulis dua kali.");
+                }
+            }
+            hasil.add(n);
+        }
+        if (hasil.isEmpty()) {
+            throw new IllegalArgumentException("Isi minimal satu nama teman.");
+        }
+        return hasil;
+    }
+
+    /** Total yang belum lunas untuk satu arah. */
+    public long getTotalUtangBelumLunas(Utang.Jenis jenis) {
+        long total = 0;
+        for (Utang u : daftarUtang) {
+            if (u.getJenis() == jenis && !u.isLunas()) {
+                total += u.getNominal();
+            }
+        }
+        return total;
+    }
+
+    private void cekTanggalUtang(LocalDate tanggal) {
+        Validasi.wajibAda(tanggal, "Tanggal");
+        if (tanggal.isAfter(hariIni())) {
+            throw new IllegalArgumentException("Tanggal tidak boleh di masa depan.");
+        }
+    }
+
+    private void cekKapasitasUtang(int tambahan) {
+        if (daftarUtang.size() + tambahan > MAKS_UTANG) {
+            throw new IllegalArgumentException("Catatan utang maksimal " + MAKS_UTANG
+                    + ". Hapus catatan yang sudah lunas terlebih dahulu.");
         }
     }
 

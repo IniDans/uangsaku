@@ -47,6 +47,8 @@ public final class RepositoryTest {
                 Uji.sama(3, s.getDaftarTujuan().size(), "3 tujuan tabungan");
                 Uji.benar(s.getDaftarTujuan().get(2).isTercapai(), "dana darurat sudah tercapai");
                 Uji.sama(400_000L, s.getTotalButuhPerBulan(), "seed: butuh 300rb + 100rb per bulan");
+                Uji.sama(3, s.getDaftarUtang().size(), "3 catatan utang");
+                Uji.sama(35_000L, s.getTotalUtangBelumLunas(model.Utang.Jenis.PIUTANG), "seed: piutang belum lunas");
                 Uji.sama(43, s.getDaftarTempatHiburan().size(), "43 tempat hiburan");
                 Uji.sama(945_000L, s.getTotalPengeluaranTetap(), "total tetap");
                 Uji.sama(855_000L, s.getAnggaran().getDanaTersedia(), "dana tersedia");

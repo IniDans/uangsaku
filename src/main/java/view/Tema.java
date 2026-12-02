@@ -400,7 +400,13 @@ public final class Tema {
     /** Warna latar & teks badge berdasarkan isi teks. */
     public static Color[] nadaBadge(String teks) {
         String t = teks == null ? "" : teks.toLowerCase(java.util.Locale.ROOT);
-        if (t.equals("aktif") || t.equals("berjalan") || t.contains("tier anda")) {
+        if (t.equals("lunas")) {
+            return new Color[] {SUKSES_MUDA, SUKSES};
+        }
+        if (t.equals("bayar")) {
+            return new Color[] {LATAR_WASPADA, WASPADA};
+        }
+        if (t.equals("tagih") || t.equals("aktif") || t.equals("berjalan") || t.contains("tier anda")) {
             return new Color[] {PRIMER_MUDA, PRIMER};
         }
         if (t.equals("hemat") || t.startsWith("turun")) {

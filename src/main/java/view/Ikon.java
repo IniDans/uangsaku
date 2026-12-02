@@ -35,6 +35,7 @@ public final class Ikon implements Icon {
     public static final String CHEVRON = "chevron";
     public static final String GRAFIK = "grafik";
     public static final String LAPORAN = "laporan";
+    public static final String UTANG = "utang";
 
     private final String nama;
     private final int ukuran;
@@ -222,6 +223,13 @@ public final class Ikon implements Icon {
                 case LAPORAN:
                     g.draw(kotak(4.5, 3.5, 15, 17, 2));
                     g.draw(garis(8, 15.5, 11, 12, 13.5, 14, 16.5, 9));
+                    break;
+                case UTANG:
+                    // Dua panah berlawanan: uang keluar dan kembali.
+                    g.draw(garis(4, 8.5, 18, 8.5));
+                    g.draw(garis(15, 5.5, 18, 8.5, 15, 11.5));
+                    g.draw(garis(20, 15.5, 6, 15.5));
+                    g.draw(garis(9, 12.5, 6, 15.5, 9, 18.5));
                     break;
                 default:
                     g.draw(new Ellipse2D.Double(4, 4, 16, 16));

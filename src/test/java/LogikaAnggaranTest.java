@@ -11,6 +11,7 @@ import model.TierAnggaran;
 import model.Transaksi;
 import model.PresetTransaksi;
 import model.TujuanTabungan;
+import model.Utang;
 import service.PerbandinganKategori;
 import service.PrediksiAnggaran;
 import service.RingkasanPeriode;
@@ -567,6 +568,41 @@ public final class LogikaAnggaranTest {
                 Uji.sama(s.hariIni(), p.tanggalHabis(), "sisa minus: habis hari ini");
                 Uji.sama(12L, p.hariKurang(), "19 Nov s/d 30 Nov");
                 Uji.sama(0L, p.batasAmanPerHari(), "batas aman tidak negatif");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("Utang & patungan: bagi rata, lunas, saldo tidak tersentuh", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                long saldo = s.getSaldo();
+                Utang u = s.tambahUtang(Utang.Jenis.UTANG, " Bima ", "", 20_000, s.hariIni());
+                Uji.sama("Bima", u.getOrang(), "nama dirapikan");
+                Uji.sama(10_000L, SistemKeuangan.bagianPatungan(30_000, 2), "30rb dibagi 3 orang");
+                Uji.sama(33_334L, SistemKeuangan.bagianPatungan(100_000, 2), "dibulatkan ke atas");
+                List<Utang> pat = s.tambahPatungan("Pizza", 100_000, List.of("Raka", " ", "Dinda"), s.hariIni());
+                Uji.sama(2, pat.size(), "nama kosong diabaikan");
+                Uji.sama(33_334L, pat.get(0).getNominal(), "bagian per teman");
+                Uji.sama(66_668L, s.getTotalUtangBelumLunas(Utang.Jenis.PIUTANG), "total piutang");
+                Uji.sama(20_000L, s.getTotalUtangBelumLunas(Utang.Jenis.UTANG), "total utang");
+                s.setLunas(pat.get(0).getIdUtang(), true);
+                Uji.sama(33_334L, s.getTotalUtangBelumLunas(Utang.Jenis.PIUTANG), "lunas tidak dihitung");
+                Uji.benar(s.getDaftarUtang().get(s.getDaftarUtang().size() - 1).isLunas(), "lunas di urutan akhir");
+                s.ubahUtang(u.getIdUtang(), Utang.Jenis.UTANG, "Bima", "Fotokopi", 25_000, s.hariIni());
+                Uji.sama(25_000L, s.cariUtang(u.getIdUtang()).getNominal(), "nominal diubah");
+                Uji.ditolak(() -> s.tambahPatungan("Kado", 50_000, List.of("Raka", "raka"), s.hariIni()), "dua kali",
+                        "nama teman ganda ditolak");
+                Uji.ditolak(() -> s.tambahPatungan("Kado", 50_000, List.of(" "), s.hariIni()), "minimal satu",
+                        "tanpa teman ditolak");
+                Uji.ditolak(() -> s.tambahUtang(Utang.Jenis.UTANG, "Ana", "", 0, s.hariIni()), "lebih dari Rp0",
+                        "nominal nol ditolak");
+                Uji.ditolak(() -> s.tambahUtang(Utang.Jenis.UTANG, "Ana", "", 1_000, s.hariIni().plusDays(1)),
+                        "masa depan", "tanggal masa depan ditolak");
+                s.hapusUtang(u.getIdUtang());
+                Uji.sama(2, s.getDaftarUtang().size(), "terhapus");
+                Uji.sama(saldo, s.getSaldo(), "utang tidak menyentuh saldo");
             } finally {
                 Uji.hapusFolder(f);
             }

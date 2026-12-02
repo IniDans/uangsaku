@@ -18,6 +18,7 @@ import model.PengeluaranTetap;
 import model.Peringatan;
 import model.PresetTransaksi;
 import model.TujuanTabungan;
+import model.Utang;
 import model.TargetTabungan;
 import model.TempatHiburan;
 import model.Transaksi;
@@ -45,10 +46,11 @@ public class FileRepository {
     public static final String FILE_KOTA = "kota.csv";
     public static final String FILE_PRESET = "preset_transaksi.csv";
     public static final String FILE_TUJUAN = "tujuan_tabungan.csv";
+    public static final String FILE_UTANG = "utang.csv";
 
     private static final List<String> SEMUA_FILE = List.of(FILE_MAHASISWA, FILE_DOMPET, FILE_KIRIMAN,
             FILE_PENGELUARAN_TETAP, FILE_TABUNGAN, FILE_TRANSAKSI, FILE_TEMPAT_HIBURAN, FILE_PERINGATAN, FILE_KOTA,
-            FILE_PRESET, FILE_TUJUAN);
+            FILE_PRESET, FILE_TUJUAN, FILE_UTANG);
 
     private final Path folderData;
     private final Path folderSeed;
@@ -187,6 +189,29 @@ public class FileRepository {
                     t.getTenggat() == null ? "" : DateHelper.keIso(t.getTenggat())));
         }
         tulisFile(FILE_TUJUAN, "idTujuan;nama;target;terkumpul;tenggat", baris);
+    }
+
+    public List<Utang> muatUtang() {
+        List<Utang> hasil = new ArrayList<>();
+        for (Baris b : bacaBaris(FILE_UTANG, 7)) {
+            try {
+                hasil.add(new Utang(b.kolom[0], Utang.Jenis.valueOf(b.kolom[1].trim()), b.kolom[2], b.kolom[3],
+                        Long.parseLong(b.kolom[4].trim()), DateHelper.dariIso(b.kolom[5].trim()),
+                        Boolean.parseBoolean(b.kolom[6].trim())));
+            } catch (RuntimeException e) {
+                lewati(FILE_UTANG, b, e);
+            }
+        }
+        return hasil;
+    }
+
+    public void simpanUtang(List<Utang> daftar) throws IOException {
+        List<String> baris = new ArrayList<>();
+        for (Utang u : daftar) {
+            baris.add(gabung(u.getIdUtang(), u.getJenis().name(), u.getOrang(), u.getKeterangan(), u.getNominal(),
+                    DateHelper.keIso(u.getTanggal()), u.isLunas()));
+        }
+        tulisFile(FILE_UTANG, "idUtang;jenis;orang;keterangan;nominal;tanggal;lunas", baris);
     }
 
     public List<PresetTransaksi> muatPreset() {

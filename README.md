@@ -58,6 +58,7 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 | Laporan | Pengeluaran per kategori dibanding periode kiriman sebelumnya pada hari ke-N yang sama (misal hari 1–18 vs hari 1–18), plus riwayat total setiap periode. |
 | Transaksi Harian | Catat, ubah, dan hapus pengeluaran harian (pilih baris di tabel untuk mengubah). **Catat cepat**: preset seperti "Kopi 8rb" mencatat transaksi hari ini sekali klik; simpan isian form sebagai preset baru lewat "+ Preset" (maksimal 8), klik kanan untuk mengisi form atau menghapus. Konfirmasi bila melebihi sisa anggaran. Riwayat bisa disaring per kategori, rentang tanggal, dan kata kunci, lengkap dengan total hasil saringan. |
 | Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); tambah, ubah, dan hapus data tempat. |
+| Utang & Patungan | Catat utang dan piutang dengan teman (tandai lunas, ubah, hapus) dan **bagi tagihan patungan** rata ke beberapa teman sekaligus. Ringkasan total yang harus dibayar, ditagih, dan selisihnya. Hanya catatan, tidak mengubah saldo dompet. |
 | Riwayat Peringatan | Semua peringatan beserta jumlah per jenis. |
 | Pengaturan | Profil dan kota rantau, persentase makan/hiburan, batas tier, ambang peringatan, data kota dan faktor. |
 
@@ -161,7 +162,7 @@ UMK 2026 resmi yang dipakai sebagai seed: Kota Malang Rp3.736.101, Kabupaten Mal
 ## Data dummy
 
 Saat pertama kali dijalankan, isi `data/seed/` disalin ke `data/`. Semua seed adalah **data dummy – pengalaman pribadi**, bukan hasil survei:
-profil mahasiswa, dua kiriman Rp2.000.000 (periode Oktober sebagai pembanding di Laporan, dan periode aktif 01/11/2026–01/12/2026), pengeluaran tetap (kos, kuota, bensin, servis), target tabungan Rp200.000, contoh transaksi, empat preset catat cepat (Makan siang, Bensin, Kopi, Parkir), tiga tujuan tabungan (Laptop baru, Mudik lebaran, Dana darurat), dan contoh tempat hiburan dengan biaya estimasi.
+profil mahasiswa, dua kiriman Rp2.000.000 (periode Oktober sebagai pembanding di Laporan, dan periode aktif 01/11/2026–01/12/2026), pengeluaran tetap (kos, kuota, bensin, servis), target tabungan Rp200.000, contoh transaksi, empat preset catat cepat (Makan siang, Bensin, Kopi, Parkir), tiga tujuan tabungan (Laptop baru, Mudik lebaran, Dana darurat), tiga catatan utang/patungan, dan contoh tempat hiburan dengan biaya estimasi.
 
 ## Empat pilar OOP di kode
 
@@ -192,6 +193,7 @@ Atau edit CSV saat aplikasi tertutup (delimiter `;`, baris pertama header, tangg
 | `kota.csv` | `namaKota;umk;persenKenaikanHarga` |
 | `preset_transaksi.csv` | `idPreset;kategori;keterangan;nominal` (preset catat cepat) |
 | `tujuan_tabungan.csv` | `idTujuan;nama;target;terkumpul;tenggat` (tenggat `yyyy-MM-dd`, boleh kosong) |
+| `utang.csv` | `idUtang;jenis;orang;keterangan;nominal;tanggal;lunas` (jenis `UTANG`/`PIUTANG`) |
 
 Bila mengedit file langsung, pastikan `dompet.csv` sesuai (total kiriman − total transaksi), karena saldo disimpan, bukan dihitung ulang dari riwayat.
 Untuk mengubah data awal bagi pengguna baru, edit file di `data/seed/` dengan format yang sama.
@@ -211,10 +213,10 @@ Setelah itu pilih kota tersebut di **Profil** dan tambahkan tempat hiburannya di
 
 Tes ditulis tanpa JUnit (`src/test/java`) agar tidak butuh library. Tanggal "hari ini" dipatok ke 18 November 2026 lewat `Clock`, dan setiap kasus memakai folder sementara.
 
-- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), preset catat cepat (kembar, batas 8, catat hari ini, format ringkas "8rb"), tujuan tabungan (kebutuhan per bulan/hari dibulatkan ke atas, lewat tenggat, nama unik), prediksi anggaran habis (rata-rata harian, hari kurang sebelum kiriman, batas aman per hari, sisa minus), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
+- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), preset catat cepat (kembar, batas 8, catat hari ini, format ringkas "8rb"), tujuan tabungan (kebutuhan per bulan/hari dibulatkan ke atas, lewat tenggat, nama unik), prediksi anggaran habis (rata-rata harian, hari kurang sebelum kiriman, batas aman per hari, sisa minus), utang & patungan (bagi rata dibulatkan ke atas, nama teman ganda, lunas, saldo tidak tersentuh), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
 - `RepositoryTest`: salin seed, simpan lalu muat ulang (round-trip), baris CSV rusak dilewati, `config.properties` rusak kembali ke default.
 
-Hasil terakhir: **362 assertion lulus, 0 gagal**.
+Hasil terakhir: **380 assertion lulus, 0 gagal**.
 
 ### Pemeriksaan GUI yang sudah dilakukan
 
@@ -232,6 +234,7 @@ Hasil terakhir: **362 assertion lulus, 0 gagal**.
 - [ ] Buka **Laporan**: kolom "Perubahan" menunjukkan naik/turun per kategori dibanding hari yang sama periode lalu.
 - [ ] Klik tujuan "Laptop baru" di Target Tabungan, naikkan Terkumpul, simpan: progres dan kebutuhan per bulan ikut berubah.
 - [ ] Catat transaksi besar (misalnya Rp500.000): baris perkiraan di Dashboard berubah oranye "Habis ±tanggal, kurang N hari" dan tooltip-nya memberi batas belanja aman per hari.
+- [ ] Di Utang & Patungan pilih "Bagi patungan", isi Rp100.000 dengan teman "Raka, Dinda": tercatat dua piutang Rp33.334 berstatus Tagih.
 - [ ] Centang "kos ditanggung orang tua": dana tersedia naik sebesar biaya kos.
 - [ ] Target tabungan di atas batas: ditolak dengan pesan.
 - [ ] Ganti kota ke Surabaya: faktor dan batas tier berubah, rekomendasi hiburan mengikuti kota.

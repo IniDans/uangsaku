@@ -1,0 +1,4 @@
+idUtang;jenis;orang;keterangan;nominal;tanggal;lunas
+UTG-001;PIUTANG;Raka;Patungan pizza;35000;2026-11-12;false
+UTG-002;PIUTANG;Dinda;Patungan pizza;35000;2026-11-12;true
+UTG-003;UTANG;Bima;Pinjam buat fotokopi tugas;20000;2026-11-15;false
