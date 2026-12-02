@@ -109,16 +109,46 @@ public class HiburanPanel extends BasePanel {
                 inputMaks.setText("");
             }
         });
-        JButton hapus = Tema.tombolBahaya("Hapus terpilih");
-        hapus.addActionListener(e -> {
-            int baris = tabelSemua.getSelectedRow();
-            if (baris < 0 || baris >= tampil.size()) {
+        JButton ubah = Tema.tombolSekunder("Simpan perubahan");
+        ubah.addActionListener(e -> {
+            TempatHiburan t = terpilih();
+            if (t == null) {
                 tampilkanError("Pilih tempat di tabel data tempat hiburan terlebih dahulu.");
                 return;
             }
-            TempatHiburan t = tampil.get(baris);
-            if (konfirmasi("Hapus " + t.getNamaTempat() + " (" + t.getKota() + ")?", "Konfirmasi hapus")) {
-                jalankan(() -> sistem.hapusTempatHiburan(t.getNamaTempat(), t.getKota()));
+            if (jalankan(() -> sistem.ubahTempatHiburan(t.getNamaTempat(), t.getKota(), inputNama.getText(),
+                    inputLokasi.getText(), (String) pilihKota.getSelectedItem(),
+                    RupiahFormatter.parse(inputMin.getText(), "Biaya minimum"),
+                    RupiahFormatter.parse(inputMaks.getText(), "Biaya maksimum"), (String) pilihTier.getSelectedItem(),
+                    (String) pilihKategori.getSelectedItem()))) {
+                bersihkanForm();
+                info("Tempat hiburan diperbarui.");
+            }
+        });
+        JButton hapus = Tema.tombolBahaya("Hapus");
+        hapus.addActionListener(e -> {
+            TempatHiburan t = terpilih();
+            if (t == null) {
+                tampilkanError("Pilih tempat di tabel data tempat hiburan terlebih dahulu.");
+                return;
+            }
+            if (konfirmasi("Hapus " + t.getNamaTempat() + " (" + t.getKota() + ")?", "Konfirmasi hapus")
+                    && jalankan(() -> sistem.hapusTempatHiburan(t.getNamaTempat(), t.getKota()))) {
+                bersihkanForm();
+            }
+        });
+        JButton bersih = Tema.tombolSekunder("Bersihkan");
+        bersih.addActionListener(e -> bersihkanForm());
+        tabelSemua.getSelectionModel().addListSelectionListener(e -> {
+            TempatHiburan t = terpilih();
+            if (!e.getValueIsAdjusting() && t != null) {
+                inputNama.setText(t.getNamaTempat());
+                inputLokasi.setText(t.getLokasi());
+                pilihKategori.setSelectedItem(t.getKategori());
+                pilihKota.setSelectedItem(t.getKota());
+                inputMin.setText(RupiahFormatter.formatAngka(t.getBiayaMinimum()));
+                inputMaks.setText(RupiahFormatter.formatAngka(t.getBiayaMaksimum()));
+                pilihTier.setSelectedItem(t.getTier());
             }
         });
         Formulir form = new Formulir()
@@ -129,11 +159,11 @@ public class HiburanPanel extends BasePanel {
                 .tambah("Biaya minimum (Rp)", inputMin, "Isi 0 untuk tempat gratis")
                 .tambah("Biaya maksimum (Rp)", inputMaks)
                 .tambah("Tier", pilihTier);
-        form.tombol(tambah, hapus);
+        form.tombol(tambah, ubah, hapus, bersih);
 
         JPanel kelola = new JPanel(new BorderLayout(20, 0));
         kelola.setOpaque(false);
-        kelola.add(Tema.lebarTetap(form, 280), BorderLayout.WEST);
+        kelola.add(Tema.lebarTetap(form, 300), BorderLayout.WEST);
         JScrollPane gulirSemua = Tema.gulir(tabelSemua);
         gulirSemua.setPreferredSize(new Dimension(400, 300));
         kelola.add(gulirSemua, BorderLayout.CENTER);
@@ -155,6 +185,19 @@ public class HiburanPanel extends BasePanel {
         gulir.getVerticalScrollBar().setUnitIncrement(16);
         gulir.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         getIsi().add(gulir, BorderLayout.CENTER);
+    }
+
+    private TempatHiburan terpilih() {
+        int baris = tabelSemua.getSelectedRow();
+        return baris < 0 || baris >= tampil.size() ? null : tampil.get(baris);
+    }
+
+    private void bersihkanForm() {
+        tabelSemua.clearSelection();
+        inputNama.setText("");
+        inputLokasi.setText("");
+        inputMin.setText("");
+        inputMaks.setText("");
     }
 
     private void simpanSelera() {

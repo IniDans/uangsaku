@@ -288,6 +288,73 @@ public final class LogikaAnggaranTest {
             }
         });
 
+        Uji.kasus("Ubah transaksi: saldo disesuaikan sebesar selisih", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                Transaksi t = s.tambahTransaksi(LocalDate.of(2026, 11, 10), "Makan", "Nasi padang", 20_000);
+                Uji.sama(1_980_000L, s.getSaldo(), "saldo setelah transaksi");
+
+                s.ubahTransaksi(t.getIdTransaksi(), LocalDate.of(2026, 11, 11), "Hiburan", "Nonton", 50_000);
+                Uji.sama(1_950_000L, s.getSaldo(), "nominal naik 30rb -> saldo turun 30rb");
+                Uji.sama(1, s.getDaftarTransaksi().size(), "tetap satu transaksi");
+                Transaksi baru = s.getDaftarTransaksi().get(0);
+                Uji.sama(t.getIdTransaksi(), baru.getIdTransaksi(), "ID tidak berubah");
+                Uji.sama("Hiburan", baru.getKategori(), "kategori berubah");
+                Uji.sama(LocalDate.of(2026, 11, 11), baru.getTanggal(), "tanggal berubah");
+                Uji.sama(50_000L, s.getTerpakaiHiburan(), "masuk pos hiburan");
+                Uji.sama(0L, s.getTerpakaiMakan(), "keluar dari pos makan");
+
+                s.ubahTransaksi(t.getIdTransaksi(), LocalDate.of(2026, 11, 11), "Makan", "Nonton", 10_000);
+                Uji.sama(1_990_000L, s.getSaldo(), "nominal turun 40rb -> saldo kembali 40rb");
+
+                Uji.ditolak(() -> s.ubahTransaksi(t.getIdTransaksi(), Uji.HARI_INI.plusDays(1), "Makan", "x", 1),
+                        "masa depan", "tanggal masa depan ditolak");
+                Uji.ditolak(() -> s.ubahTransaksi(t.getIdTransaksi(), Uji.HARI_INI, "Makan", "x", 5_000_000),
+                        "Saldo tidak cukup", "kenaikan melebihi saldo ditolak");
+                Uji.sama(1_990_000L, s.getSaldo(), "saldo utuh setelah perubahan ditolak");
+                Uji.sama(10_000L, s.getDaftarTransaksi().get(0).getNominal(), "transaksi utuh setelah ditolak");
+                Uji.ditolak(() -> s.ubahTransaksi("TRX-TIDAKADA", Uji.HARI_INI, "Makan", "x", 1),
+                        "tidak ditemukan", "ID asing ditolak");
+
+                // Batas konfirmasi: nominal lama dianggap sudah dikembalikan.
+                long sisa = s.getSisaAnggaran();
+                Uji.benar(!s.melebihiSisaAnggaran(sisa + 10_000, Uji.HARI_INI, t.getIdTransaksi()),
+                        "ubah sampai sisa + nominal lama tidak dianggap melebihi");
+                Uji.benar(s.melebihiSisaAnggaran(sisa + 10_001, Uji.HARI_INI, t.getIdTransaksi()),
+                        "lebih dari itu dianggap melebihi");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("Ubah tempat hiburan", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                s.tambahTempatHiburan("Warkop", "Lowokwaru", "Malang (Kota)", 5_000, 20_000, TierAnggaran.HEMAT,
+                        "Nongkrong & nugas");
+                s.tambahTempatHiburan("Futsal", "Lowokwaru", "Malang (Kota)", 15_000, 30_000, TierAnggaran.HEMAT,
+                        "Olahraga");
+                s.ubahTempatHiburan("warkop", "malang (kota)", "Warkop 24 jam", "Dinoyo", "Malang (Kota)",
+                        8_000, 25_000, TierAnggaran.HEMAT, "Kuliner");
+                TempatHiburan t = s.getDaftarTempatHiburan().get(0);
+                Uji.sama("Warkop 24 jam", t.getNamaTempat(), "nama berubah, posisi tetap");
+                Uji.sama("Dinoyo", t.getLokasi(), "lokasi berubah");
+                Uji.sama("Kuliner", t.getKategori(), "kategori berubah");
+                Uji.sama(8_000L, t.getBiayaMinimum(), "biaya berubah");
+                Uji.ditolak(() -> s.ubahTempatHiburan("Warkop 24 jam", "Malang (Kota)", "Futsal", "x",
+                        "Malang (Kota)", 0, 1, TierAnggaran.HEMAT, "Olahraga"), "sudah ada", "nama bentrok ditolak");
+                Uji.ditolak(() -> s.ubahTempatHiburan("Tidak ada", "Malang (Kota)", "X", "x",
+                        "Malang (Kota)", 0, 1, TierAnggaran.HEMAT, "Olahraga"), "tidak ditemukan", "tempat asing ditolak");
+                s.ubahTempatHiburan("Futsal", "Malang (Kota)", "Futsal", "Lowokwaru", "Malang (Kota)",
+                        20_000, 35_000, TierAnggaran.HEMAT, "Olahraga");
+                Uji.sama(20_000L, s.getDaftarTempatHiburan().get(1).getBiayaMinimum(), "ubah tanpa ganti nama boleh");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
         Uji.kasus("Periode 1 hari: budget harian = dana tersedia", () -> {
             Path f = Uji.folderSementara();
             try {

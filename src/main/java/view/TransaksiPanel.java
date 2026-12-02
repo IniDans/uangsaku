@@ -39,17 +39,28 @@ public class TransaksiPanel extends BasePanel {
         super(sistem, penyegar, "Transaksi Harian",
                 "Catat setiap pengeluaran harian. Makan, jajan, transportasi, dan lainnya masuk pos makan & kebutuhan.");
 
-        JButton tambah = Tema.tombolPrimer("Tambah transaksi");
-        tambah.addActionListener(e -> tambahTransaksi());
-        JButton hapus = Tema.tombolBahaya("Hapus terpilih");
+        JButton tambah = Tema.tombolPrimer("Tambah");
+        tambah.addActionListener(e -> simpanTransaksi(null));
+        JButton ubah = Tema.tombolSekunder("Simpan perubahan");
+        ubah.addActionListener(e -> {
+            Transaksi t = terpilih();
+            if (t == null) {
+                tampilkanError("Pilih transaksi di tabel terlebih dahulu.");
+                return;
+            }
+            simpanTransaksi(t);
+        });
+        JButton hapus = Tema.tombolBahaya("Hapus");
         hapus.addActionListener(e -> hapusTransaksi());
+        JButton bersih = Tema.tombolSekunder("Bersihkan");
+        bersih.addActionListener(e -> bersihkanForm());
 
         Formulir form = new Formulir()
                 .tambah("Tanggal", inputTanggal, "Format dd/MM/yyyy, tidak boleh di masa depan")
                 .tambah("Kategori", pilihKategori)
                 .tambah("Keterangan", inputKeterangan)
                 .tambah("Nominal (Rp)", inputNominal);
-        form.tombol(tambah, hapus);
+        form.tombol(tambah, ubah, hapus, bersih);
         inputTanggal.setText(DateHelper.formatInput(sistem.hariIni()));
 
         // Ringkasan sebagai satu baris angka di atas, supaya form dan tabel mendapat tinggi penuh.
@@ -63,8 +74,18 @@ public class TransaksiPanel extends BasePanel {
 
         JPanel penahan = new JPanel(new BorderLayout());
         penahan.setOpaque(false);
-        penahan.add(bagian("Transaksi baru", form), BorderLayout.NORTH);
+        penahan.add(bagian("Catat atau ubah transaksi", form), BorderLayout.NORTH);
         Tema.kolomBadge(tabel, 4);
+        // Memilih baris di tabel mengisi form, lalu "Simpan perubahan" memperbarui transaksi itu.
+        tabel.getSelectionModel().addListSelectionListener(e -> {
+            Transaksi t = terpilih();
+            if (!e.getValueIsAdjusting() && t != null) {
+                inputTanggal.setText(DateHelper.formatInput(t.getTanggal()));
+                pilihKategori.setSelectedItem(t.getKategori());
+                inputKeterangan.setText(t.getKeterangan());
+                inputNominal.setText(RupiahFormatter.formatAngka(t.getNominal()));
+            }
+        });
 
         JPanel bawah = new JPanel(new BorderLayout(16, 0));
         bawah.setOpaque(false);
@@ -95,7 +116,21 @@ public class TransaksiPanel extends BasePanel {
         return p;
     }
 
-    private void tambahTransaksi() {
+    private Transaksi terpilih() {
+        int baris = tabel.getSelectedRow();
+        return baris < 0 || baris >= tampil.size() ? null : tampil.get(baris);
+    }
+
+    private void bersihkanForm() {
+        tabel.clearSelection();
+        inputTanggal.setText(DateHelper.formatInput(sistem.hariIni()));
+        inputKeterangan.setText("");
+        inputNominal.setText("");
+        pilihKategori.setSelectedIndex(0);
+    }
+
+    /** @param lama null untuk transaksi baru, atau transaksi yang sedang diubah */
+    private void simpanTransaksi(Transaksi lama) {
         final LocalDate tanggal;
         final long nominal;
         try {
@@ -105,7 +140,7 @@ public class TransaksiPanel extends BasePanel {
             tampilkanError(ex.getMessage());
             return;
         }
-        if (sistem.melebihiSisaAnggaran(nominal, tanggal)) {
+        if (sistem.melebihiSisaAnggaran(nominal, tanggal, lama == null ? null : lama.getIdTransaksi())) {
             String pesan = "Transaksi " + RupiahFormatter.format(nominal) + " melebihi sisa anggaran "
                     + RupiahFormatter.format(sistem.getSisaAnggaran()) + ".\nTetap catat transaksi ini?";
             if (!konfirmasi(pesan, "Melebihi sisa anggaran")) {
@@ -114,7 +149,13 @@ public class TransaksiPanel extends BasePanel {
         }
         String kategori = (String) pilihKategori.getSelectedItem();
         String keterangan = inputKeterangan.getText();
-        if (jalankan(() -> sistem.tambahTransaksi(tanggal, kategori, keterangan, nominal))) {
+        if (lama != null) {
+            if (jalankan(() -> sistem.ubahTransaksi(lama.getIdTransaksi(), tanggal, kategori, keterangan, nominal))) {
+                bersihkanForm();
+                info("Transaksi diperbarui.");
+            }
+        } else if (jalankan(() -> sistem.tambahTransaksi(tanggal, kategori, keterangan, nominal))) {
+            tabel.clearSelection();
             inputKeterangan.setText("");
             inputNominal.setText("");
             inputKeterangan.requestFocusInWindow();
@@ -122,16 +163,15 @@ public class TransaksiPanel extends BasePanel {
     }
 
     private void hapusTransaksi() {
-        int baris = tabel.getSelectedRow();
-        if (baris < 0 || baris >= tampil.size()) {
+        Transaksi t = terpilih();
+        if (t == null) {
             tampilkanError("Pilih transaksi di tabel terlebih dahulu.");
             return;
         }
-        Transaksi t = tampil.get(baris);
         String pesan = "Hapus transaksi \"" + t.getKeterangan() + "\" " + RupiahFormatter.format(t.getNominal())
                 + "?\nSaldo akan dikembalikan.";
-        if (konfirmasi(pesan, "Konfirmasi hapus")) {
-            jalankan(() -> sistem.hapusTransaksi(t.getIdTransaksi()));
+        if (konfirmasi(pesan, "Konfirmasi hapus") && jalankan(() -> sistem.hapusTransaksi(t.getIdTransaksi()))) {
+            bersihkanForm();
         }
     }
 

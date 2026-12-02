@@ -55,8 +55,8 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 | Pengeluaran Tetap | Tambah/ubah/hapus biaya rutin. Opsi "kos ditanggung orang tua". |
 | Target Tabungan | Atur target dengan batas maksimal yang ditampilkan beserta rumusnya. |
 | Anggaran | Rincian perhitungan langkah demi langkah, tabel tier yang sudah dikali faktor kota, saran hemat. |
-| Transaksi Harian | Catat dan hapus pengeluaran harian. Konfirmasi bila melebihi sisa anggaran. |
-| Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); kelola data tempat. |
+| Transaksi Harian | Catat, ubah, dan hapus pengeluaran harian (pilih baris di tabel untuk mengubah). Konfirmasi bila melebihi sisa anggaran. |
+| Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); tambah, ubah, dan hapus data tempat. |
 | Riwayat Peringatan | Semua peringatan beserta jumlah per jenis. |
 | Pengaturan | Profil dan kota rantau, persentase makan/hiburan, batas tier, ambang peringatan, data kota dan faktor. |
 
@@ -114,13 +114,13 @@ classDiagram
 
 1. **Satu sumber kebenaran untuk saldo** (mencegah pengurangan ganda).
    - Kiriman → `Dompet.tambahSaldo()`.
-   - Transaksi harian → `Dompet.kurangiSaldo()`. Hapus transaksi → saldo dikembalikan.
+   - Transaksi harian → `Dompet.kurangiSaldo()`. Hapus transaksi → saldo dikembalikan. Ubah transaksi → saldo hanya disesuaikan sebesar selisih nominal lama dan baru (ditolak bila saldo tidak cukup).
    - Pengeluaran tetap **tidak** mengubah saldo; nilainya hanya dicadangkan dalam perhitungan anggaran.
    - Sisa anggaran = Dana Tersedia − total transaksi pada periode aktif. Selalu dihitung ulang, tidak disimpan.
    - Akibatnya, saldo dompet = uang yang benar-benar ada (termasuk dana yang dicadangkan untuk pengeluaran tetap dan tabungan), sedangkan sisa anggaran = uang yang masih boleh dipakai untuk kebutuhan harian.
 2. **Periode anggaran** dimulai tanggal kiriman diterima dan berakhir sebelum tanggal kiriman berikutnya. Default tanggal berikutnya = tanggal terima + 1 bulan. Jumlah hari minimal 1.
 3. **Kelas tambahan**: `Kiriman` (riwayat kiriman) dan `Kota` (penyesuaian antarkota). `Mahasiswa` menyimpan kiriman aktif dan kota rantau. `Validasi` (util) menampung validasi teks/nominal yang dipakai banyak model agar tidak duplikat.
-4. **Transaksi** menyimpan id, tanggal, dan sebuah `PengeluaranHarian` (komposisi). `tambahTransaksi()` dan `hapusTransaksi()` ada di `SistemKeuangan` karena operasi itu mengelola daftar, bukan satu objek.
+4. **Transaksi** menyimpan id, tanggal, dan sebuah `PengeluaranHarian` (komposisi). `tambahTransaksi()`, `ubahTransaksi()`, dan `hapusTransaksi()` ada di `SistemKeuangan` karena operasi itu mengelola daftar, bukan satu objek.
 5. **Polymorphism**: `Pengeluaran.hitungBiaya()` abstract. `PengeluaranTetap` mengembalikan 0 jika kategorinya Kos dan kos ditanggung orang tua; `PengeluaranHarian` mengembalikan nominal. Total dihitung lewat `List<? extends Pengeluaran>` yang memanggil `hitungBiaya()`.
 6. **Pos anggaran**: kategori Hiburan → Budget Hiburan. Makan, Jajan, Transportasi, Lainnya → Budget Makan/Kebutuhan.
 7. **Konfigurasi** di `data/config.properties` (dibuat otomatis dengan nilai default): persentase makan 0,70 dan hiburan 0,30 (jumlah ≤ 1,0), batas tier Malang, ambang sisa menipis 20%, ambang pengeluaran tetap 60% dari kiriman. Bisa diubah dari halaman Pengaturan. Selera hiburan disimpan di kunci `hiburan.selera` (kategori dipisah koma; kosong = semua) dan diatur lewat chip **Selera Anda** di halaman Rekomendasi Hiburan.
@@ -208,7 +208,7 @@ Setelah itu pilih kota tersebut di **Profil** dan tambahkan tempat hiburannya di
 
 Tes ditulis tanpa JUnit (`src/test/java`) agar tidak butuh library. Tanggal "hari ini" dipatok ke 18 November 2026 lewat `Clock`, dan setiap kasus memakai folder sementara.
 
-- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, hapus transaksi mengembalikan saldo, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
+- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
 - `RepositoryTest`: salin seed, simpan lalu muat ulang (round-trip), baris CSV rusak dilewati, `config.properties` rusak kembali ke default.
 
 Hasil terakhir: **24 kasus, 165 assertion lulus, 0 gagal**.
@@ -222,6 +222,7 @@ Hasil terakhir: **24 kasus, 165 assertion lulus, 0 gagal**.
 ### Checklist manual yang disarankan sebelum demo
 
 - [ ] Tambah transaksi melebihi sisa anggaran: muncul konfirmasi; jika dibatalkan, tidak tercatat.
+- [ ] Pilih transaksi di tabel, ubah nominalnya, klik **Simpan perubahan**: saldo bergeser sebesar selisih.
 - [ ] Hapus transaksi: saldo kembali.
 - [ ] Centang "kos ditanggung orang tua": dana tersedia naik sebesar biaya kos.
 - [ ] Target tabungan di atas batas: ditolak dengan pesan.

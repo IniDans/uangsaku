@@ -509,15 +509,38 @@ public class SistemKeuangan {
 
     /** Dipakai GUI untuk meminta konfirmasi sebelum transaksi yang melebihi sisa anggaran. */
     public boolean melebihiSisaAnggaran(long nominal, LocalDate tanggal) {
-        Kiriman aktif = mahasiswa.getKirimanAktif();
-        return aktif != null && tanggal != null && aktif.isDalamPeriode(tanggal) && nominal > getSisaAnggaran();
+        return melebihiSisaAnggaran(nominal, tanggal, null);
     }
 
-    public Transaksi tambahTransaksi(LocalDate tanggal, String kategori, String keterangan, long nominal) {
+    /**
+     * Versi untuk mengubah transaksi: nominal lama transaksi idDiganti (jika masuk periode aktif)
+     * dianggap sudah dikembalikan dulu sebelum dibandingkan dengan sisa anggaran.
+     */
+    public boolean melebihiSisaAnggaran(long nominal, LocalDate tanggal, String idDiganti) {
+        Kiriman aktif = mahasiswa.getKirimanAktif();
+        if (aktif == null || tanggal == null || !aktif.isDalamPeriode(tanggal)) {
+            return false;
+        }
+        long sisa = getSisaAnggaran();
+        if (idDiganti != null) {
+            for (Transaksi t : daftarTransaksi) {
+                if (t.getIdTransaksi().equals(idDiganti) && aktif.isDalamPeriode(t.getTanggal())) {
+                    sisa += t.getNominal();
+                }
+            }
+        }
+        return nominal > sisa;
+    }
+
+    private void cekTanggalTransaksi(LocalDate tanggal) {
         Validasi.wajibAda(tanggal, "Tanggal transaksi");
         if (tanggal.isAfter(hariIni())) {
             throw new IllegalArgumentException("Tanggal transaksi tidak boleh di masa depan.");
         }
+    }
+
+    public Transaksi tambahTransaksi(LocalDate tanggal, String kategori, String keterangan, long nominal) {
+        cekTanggalTransaksi(tanggal);
         Transaksi transaksi = new Transaksi(buatId("TRX"), tanggal, kategori, keterangan, nominal);
         dompet.kurangiSaldo(transaksi.getNominal()); // ditolak jika saldo tidak cukup
         daftarTransaksi.add(transaksi);
@@ -525,17 +548,35 @@ public class SistemKeuangan {
         return transaksi;
     }
 
-    public void hapusTransaksi(String idTransaksi) {
-        Transaksi target = null;
+    /**
+     * Mengubah transaksi. Saldo hanya disesuaikan sebesar selisih nominal lama dan baru,
+     * dan ditolak jika saldo tidak cukup menutup kenaikan nominal.
+     */
+    public void ubahTransaksi(String idTransaksi, LocalDate tanggal, String kategori, String keterangan, long nominal) {
+        Transaksi lama = cariTransaksi(idTransaksi);
+        cekTanggalTransaksi(tanggal);
+        Transaksi baru = new Transaksi(lama.getIdTransaksi(), tanggal, kategori, keterangan, nominal); // validasi dulu
+        long selisih = baru.getNominal() - lama.getNominal();
+        if (selisih > 0) {
+            dompet.kurangiSaldo(selisih); // ditolak jika saldo tidak cukup
+        } else if (selisih < 0) {
+            dompet.tambahSaldo(-selisih);
+        }
+        daftarTransaksi.set(daftarTransaksi.indexOf(lama), baru);
+        setelahPerubahan(tanggal);
+    }
+
+    private Transaksi cariTransaksi(String idTransaksi) {
         for (Transaksi t : daftarTransaksi) {
             if (t.getIdTransaksi().equals(idTransaksi)) {
-                target = t;
-                break;
+                return t;
             }
         }
-        if (target == null) {
-            throw new IllegalArgumentException("Transaksi tidak ditemukan.");
-        }
+        throw new IllegalArgumentException("Transaksi tidak ditemukan.");
+    }
+
+    public void hapusTransaksi(String idTransaksi) {
+        Transaksi target = cariTransaksi(idTransaksi);
         daftarTransaksi.remove(target);
         dompet.tambahSaldo(target.getNominal()); // saldo dikembalikan
         setelahPerubahan(null);
@@ -573,6 +614,33 @@ public class SistemKeuangan {
             }
         }
         daftarTempatHiburan.add(baru);
+        setelahPerubahan(null);
+    }
+
+    /** Mengubah data tempat hiburan yang dikenali dari nama dan kota lamanya. */
+    public void ubahTempatHiburan(String namaLama, String kotaLama, String nama, String lokasi, String namaKota,
+                                  long biayaMin, long biayaMaks, String tier, String kategori) {
+        int indeks = -1;
+        for (int i = 0; i < daftarTempatHiburan.size(); i++) {
+            TempatHiburan t = daftarTempatHiburan.get(i);
+            if (t.getNamaTempat().equalsIgnoreCase(namaLama) && t.getKota().equalsIgnoreCase(kotaLama)) {
+                indeks = i;
+                break;
+            }
+        }
+        if (indeks < 0) {
+            throw new IllegalArgumentException("Tempat hiburan tidak ditemukan.");
+        }
+        Kota kota = cariKotaWajib(namaKota);
+        TempatHiburan baru = new TempatHiburan(nama, lokasi, kota.getNamaKota(), biayaMin, biayaMaks, tier, kategori);
+        for (int i = 0; i < daftarTempatHiburan.size(); i++) {
+            TempatHiburan t = daftarTempatHiburan.get(i);
+            if (i != indeks && t.getNamaTempat().equalsIgnoreCase(baru.getNamaTempat())
+                    && t.getKota().equalsIgnoreCase(baru.getKota())) {
+                throw new IllegalArgumentException("Tempat " + baru.getNamaTempat() + " di " + baru.getKota() + " sudah ada.");
+            }
+        }
+        daftarTempatHiburan.set(indeks, baru);
         setelahPerubahan(null);
     }
 
