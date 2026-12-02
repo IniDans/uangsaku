@@ -10,3 +10,6 @@ data/*.tmp
 # File editor
 .vscode/
 *.class
+
+# Cadangan otomatis sebelum pemulihan (berisi data pribadi)
+data/*.zip

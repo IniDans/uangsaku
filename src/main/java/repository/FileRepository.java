@@ -48,7 +48,8 @@ public class FileRepository {
     public static final String FILE_TUJUAN = "tujuan_tabungan.csv";
     public static final String FILE_UTANG = "utang.csv";
 
-    private static final List<String> SEMUA_FILE = List.of(FILE_MAHASISWA, FILE_DOMPET, FILE_KIRIMAN,
+    /** Semua file CSV data pengguna (tanpa config.properties). */
+    public static final List<String> SEMUA_FILE = List.of(FILE_MAHASISWA, FILE_DOMPET, FILE_KIRIMAN,
             FILE_PENGELUARAN_TETAP, FILE_TABUNGAN, FILE_TRANSAKSI, FILE_TEMPAT_HIBURAN, FILE_PERINGATAN, FILE_KOTA,
             FILE_PRESET, FILE_TUJUAN, FILE_UTANG);
 

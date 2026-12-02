@@ -98,6 +98,25 @@ public class AppConfig {
         return config;
     }
 
+    /** Lokasi file konfigurasi. */
+    public Path getFile() {
+        return file;
+    }
+
+    /** Membaca ulang file konfigurasi ke objek ini (dipakai setelah memulihkan cadangan). */
+    public void muatUlang() {
+        AppConfig baru = muat(file);
+        persenMakan = baru.persenMakan;
+        persenHiburan = baru.persenHiburan;
+        tierMinSedang = baru.tierMinSedang;
+        tierMinLumayan = baru.tierMinLumayan;
+        tierMinNyaman = baru.tierMinNyaman;
+        ambangSisa = baru.ambangSisa;
+        ambangPengeluaranTetap = baru.ambangPengeluaranTetap;
+        kotaAcuan = baru.kotaAcuan;
+        setSelera(baru.selera);
+    }
+
     public void simpan() throws IOException {
         Properties p = new Properties();
         p.setProperty(KEY_PERSEN_MAKAN, String.valueOf(persenMakan));

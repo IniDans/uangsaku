@@ -634,6 +634,54 @@ public final class LogikaAnggaranTest {
             }
         });
 
+        Uji.kasus("Cadangan: buat, pulihkan, batalkan, tolak file asing", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                s.tambahUtang(Utang.Jenis.PIUTANG, "Raka", "Pizza", 30_000, s.hariIni());
+                int transaksiAwal = s.getDaftarTransaksi().size();
+                Path zip = f.resolve("luar").resolve("cadangan.zip");
+                java.nio.file.Files.createDirectories(zip.getParent());
+                Uji.benar(s.buatCadangan(zip) >= 5, "beberapa file masuk cadangan");
+
+                s.tambahTransaksi(s.hariIni(), "Makan", "Setelah cadangan", 10_000);
+                s.ubahPersentaseBudget(0.6, 0.4);
+                Path otomatis = s.pulihkanCadangan(zip);
+                Uji.sama(transaksiAwal, s.getDaftarTransaksi().size(), "transaksi kembali seperti cadangan");
+                Uji.kira(0.70, s.getConfig().getPersenMakan(), 1e-9, "pengaturan ikut dipulihkan");
+                Uji.sama(1, s.getDaftarUtang().size(), "utang ikut dipulihkan");
+                Uji.benar(java.nio.file.Files.exists(otomatis), "salinan otomatis sebelum pulihkan");
+
+                s.pulihkanCadangan(otomatis);
+                Uji.sama(transaksiAwal + 1, s.getDaftarTransaksi().size(), "pemulihan bisa dibatalkan");
+                Uji.kira(0.60, s.getConfig().getPersenMakan(), 1e-9, "pengaturan sebelum pulihkan kembali");
+
+                Path asing = f.resolve("luar").resolve("asing.zip");
+                try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(
+                        java.nio.file.Files.newOutputStream(asing))) {
+                    z.putNextEntry(new java.util.zip.ZipEntry("../../jahat.csv"));
+                    z.write("x".getBytes());
+                    z.closeEntry();
+                }
+                Uji.ditolak(() -> s.pulihkanCadangan(asing), "bukan cadangan", "zip tanpa mahasiswa.csv ditolak");
+                Uji.benar(!java.nio.file.Files.exists(f.resolve("jahat.csv")), "entri asing tidak ditulis");
+                Uji.sama(transaksiAwal + 1, s.getDaftarTransaksi().size(), "penolakan tidak mengubah data");
+
+                Path lama = f.resolve("luar").resolve("lama.zip");
+                try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(
+                        java.nio.file.Files.newOutputStream(lama))) {
+                    z.putNextEntry(new java.util.zip.ZipEntry("mahasiswa.csv"));
+                    z.write(java.nio.file.Files.readAllBytes(f.resolve("data").resolve("mahasiswa.csv")));
+                    z.closeEntry();
+                }
+                s.pulihkanCadangan(lama);
+                Uji.sama(0, s.getDaftarUtang().size(), "file yang tidak ada di cadangan lama dikosongkan");
+                Uji.sama(0, s.getDaftarTransaksi().size(), "bukan diisi data contoh");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
         Uji.kasus("Periode 1 hari: budget harian = dana tersedia", () -> {
             Path f = Uji.folderSementara();
             try {

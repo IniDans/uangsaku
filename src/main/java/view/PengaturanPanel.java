@@ -2,23 +2,30 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import model.Kota;
 import service.SistemKeuangan;
 import util.AppConfig;
 import util.RupiahFormatter;
 
-/** Pengaturan profil, persentase budget, batas tier, ambang peringatan, dan data kota. */
+/** Pengaturan profil, persentase budget, batas tier, ambang peringatan, data kota, serta cadangan data. */
 public class PengaturanPanel extends BasePanel {
 
     private static final Locale ID = Locale.forLanguageTag("id-ID");
@@ -100,6 +107,7 @@ public class PengaturanPanel extends BasePanel {
         isiHalaman.setOpaque(false);
         isiHalaman.add(grid, BorderLayout.NORTH);
         isiHalaman.add(bagianKota(), BorderLayout.CENTER);
+        isiHalaman.add(bagianCadangan(), BorderLayout.SOUTH);
 
         JScrollPane scroll = new JScrollPane(isiHalaman);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -151,6 +159,100 @@ public class PengaturanPanel extends BasePanel {
         gulir.setPreferredSize(new java.awt.Dimension(400, 200));
         isi.add(gulir, BorderLayout.CENTER);
         return bagian("Kota dan faktor biaya hidup (acuan: " + sistem.getConfig().getKotaAcuan() + " = 1,00)", isi);
+    }
+
+    /** Folder terakhir yang dipakai di dialog cadangan. */
+    private File folderCadangan;
+
+    private JPanel bagianCadangan() {
+        javax.swing.JTextArea penjelasan = Tema.teksBungkus("Simpan semua data (kiriman, transaksi, tabungan, utang, "
+                + "dan pengaturan) ke satu file .zip, misalnya ke flashdisk atau Google Drive. Pulihkan file itu "
+                + "di laptop lain atau setelah instal ulang.");
+        penjelasan.setFont(Tema.FONT_BIASA);
+        penjelasan.setForeground(Tema.TEKS_SEKUNDER);
+        // Caret teks ini tidak boleh menggulir halaman ke bawah saat dibuka.
+        penjelasan.setCaret(new javax.swing.text.DefaultCaret() {
+            @Override
+            protected void adjustVisibility(java.awt.Rectangle r) {
+            }
+        });
+        penjelasan.setFocusable(false);
+        JButton buat = Tema.tombolPrimer("Buat cadangan");
+        buat.addActionListener(e -> buatCadangan());
+        JButton pulihkan = Tema.tombolSekunder("Pulihkan dari cadangan");
+        pulihkan.addActionListener(e -> pulihkanCadangan());
+        JPanel deret = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        deret.setOpaque(false);
+        deret.add(buat);
+        deret.add(javax.swing.Box.createHorizontalStrut(8));
+        deret.add(pulihkan);
+        JPanel isi = new JPanel(new BorderLayout(0, 14));
+        isi.setOpaque(false);
+        isi.add(penjelasan, BorderLayout.NORTH);
+        isi.add(deret, BorderLayout.CENTER);
+        return bagian("Cadangan data", isi);
+    }
+
+    private JFileChooser pemilihZip(String judul) {
+        JFileChooser pilih = new JFileChooser(folderCadangan);
+        pilih.setDialogTitle(judul);
+        pilih.setFileFilter(new FileNameExtensionFilter("Cadangan Uang Saku (*.zip)", "zip"));
+        return pilih;
+    }
+
+    private void buatCadangan() {
+        JFileChooser pilih = pemilihZip("Simpan cadangan data");
+        pilih.setSelectedFile(new File(folderCadangan,
+                "uangsaku-cadangan-" + util.DateHelper.keIso(LocalDate.now()) + ".zip"));
+        if (pilih.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = pilih.getSelectedFile();
+        if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            file = new File(file.getParentFile(), file.getName() + ".zip");
+        }
+        if (file.exists() && !konfirmasi("File " + file.getName() + " sudah ada. Timpa dengan cadangan baru?",
+                "Timpa file")) {
+            return;
+        }
+        Path tujuan = file.toPath();
+        int[] jumlah = new int[1];
+        if (jalankan(() -> jumlah[0] = denganIo(() -> sistem.buatCadangan(tujuan)))) {
+            folderCadangan = file.getParentFile();
+            info("Cadangan tersimpan: " + file.getName() + " (" + jumlah[0] + " file).");
+        }
+    }
+
+    private void pulihkanCadangan() {
+        JFileChooser pilih = pemilihZip("Pilih file cadangan");
+        if (pilih.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = pilih.getSelectedFile();
+        if (!konfirmasi("Semua data sekarang akan diganti dengan isi " + file.getName() + ".\n"
+                + "Data sekarang disalin dulu ke " + SistemKeuangan.NAMA_CADANGAN_OTOMATIS
+                + " di folder data, jadi masih bisa dikembalikan.\n\nLanjutkan memulihkan?", "Pulihkan cadangan")) {
+            return;
+        }
+        folderCadangan = file.getParentFile();
+        if (jalankan(() -> denganIo(() -> sistem.pulihkanCadangan(file.toPath())))) {
+            isiForm();
+            info("Data dipulihkan dari " + file.getName() + ".");
+        }
+    }
+
+    private interface AksiIo<T> {
+        T jalankan() throws IOException;
+    }
+
+    /** Kesalahan baca/tulis file ditampilkan sebagai "Gagal menyimpan", bukan sebagai input tidak valid. */
+    private static <T> T denganIo(AksiIo<T> aksi) {
+        try {
+            return aksi.jalankan();
+        } catch (IOException e) {
+            throw new IllegalStateException("Gagal membaca atau menulis file: " + e.getMessage(),
+                    new UncheckedIOException(e));
+        }
     }
 
     private void simpan(Aksi aksi) {

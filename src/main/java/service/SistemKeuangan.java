@@ -1,6 +1,7 @@
 package service;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -135,6 +136,59 @@ public class SistemKeuangan {
         daftarUtang.clear();
         daftarUtang.addAll(repository.muatUtang());
         hitungUlangAnggaran();
+    }
+
+    // =====================================================================
+    // CADANGAN DAN PEMULIHAN
+    // =====================================================================
+
+    /** Nama entri konfigurasi di dalam zip cadangan. */
+    public static final String FILE_CONFIG_CADANGAN = "config.properties";
+    /** Salinan data terakhir sebelum pemulihan, di folder data, agar pemulihan bisa dibatalkan. */
+    public static final String NAMA_CADANGAN_OTOMATIS = "cadangan-sebelum-pulihkan.zip";
+
+    private Map<String, Path> isiCadangan() {
+        Map<String, Path> isi = new LinkedHashMap<>();
+        for (String nama : FileRepository.SEMUA_FILE) {
+            isi.put(nama, repository.getFolderData().resolve(nama));
+        }
+        isi.put(FILE_CONFIG_CADANGAN, config.getFile());
+        return isi;
+    }
+
+    /** Menyimpan seluruh data dan konfigurasi ke satu file zip. Mengembalikan jumlah file yang dicadangkan. */
+    public int buatCadangan(Path zip) throws IOException {
+        Validasi.wajibAda(zip, "File cadangan");
+        simpanSemua();
+        return Cadangan.buat(zip, isiCadangan());
+    }
+
+    /**
+     * Mengganti seluruh data dengan isi cadangan lalu memuat ulang. Data sebelumnya disalin dulu ke
+     * {@link #NAMA_CADANGAN_OTOMATIS} di folder data. File yang tidak ada di cadangan (dari versi lama)
+     * dikosongkan, bukan diisi data contoh.
+     *
+     * @return lokasi salinan data sebelum pemulihan
+     * @throws IllegalArgumentException bila file bukan cadangan Uang Saku
+     */
+    public Path pulihkanCadangan(Path zip) throws IOException {
+        Validasi.wajibAda(zip, "File cadangan");
+        Map<String, Path> tujuan = isiCadangan();
+        Map<String, byte[]> isi = Cadangan.baca(zip, tujuan.keySet()); // gagal di sini = data lama utuh
+        Path otomatis = repository.getFolderData().resolve(NAMA_CADANGAN_OTOMATIS);
+        simpanSemua();
+        Cadangan.buat(otomatis, tujuan);
+        for (Map.Entry<String, Path> e : tujuan.entrySet()) {
+            byte[] data = isi.get(e.getKey());
+            if (data != null) {
+                Cadangan.tulisAman(e.getValue(), data);
+            } else if (!e.getKey().equals(FILE_CONFIG_CADANGAN)) {
+                Cadangan.tulisAman(e.getValue(), new byte[0]);
+            }
+        }
+        config.muatUlang();
+        muatData();
+        return otomatis;
     }
 
     /** Menyimpan semua data. Data di memori tetap aman walau penulisan file gagal. */
