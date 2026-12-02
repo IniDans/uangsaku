@@ -50,7 +50,7 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 
 | Halaman | Isi |
 |---|---|
-| Dashboard | Saldo, dana tersedia, sisa anggaran, budget harian/makan/hiburan, grafik pengeluaran per kategori, 5 peringatan terbaru, banner saran hemat saat anggaran menipis. |
+| Dashboard | Saldo, dana tersedia, sisa anggaran, budget harian/makan/hiburan, grafik pengeluaran per kategori, 5 peringatan terbaru, banner saran hemat saat anggaran menipis, dan **perkiraan kapan anggaran habis** dari rata-rata belanja harian: hijau bila cukup sampai kiriman berikutnya, oranye bila habis lebih awal (tooltip memberi batas belanja aman per hari). |
 | Uang Kiriman | Catat kiriman baru (menambah saldo, memulai periode baru) atau koreksi kiriman aktif. Riwayat semua kiriman. |
 | Pengeluaran Tetap | Tambah/ubah/hapus biaya rutin. Opsi "kos ditanggung orang tua". |
 | Target Tabungan | Target tabungan bulanan (maksimal kiriman dikurangi pengeluaran tetap) dan **tujuan tabungan** seperti laptop atau mudik: progres terkumpul, tenggat, serta berapa yang perlu disisihkan per bulan dan per hari. Bila kebutuhan semua tujuan melebihi target bulanan, aplikasi menawarkan untuk menaikkannya. |
@@ -211,10 +211,10 @@ Setelah itu pilih kota tersebut di **Profil** dan tambahkan tempat hiburannya di
 
 Tes ditulis tanpa JUnit (`src/test/java`) agar tidak butuh library. Tanggal "hari ini" dipatok ke 18 November 2026 lewat `Clock`, dan setiap kasus memakai folder sementara.
 
-- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), preset catat cepat (kembar, batas 8, catat hari ini, format ringkas "8rb"), tujuan tabungan (kebutuhan per bulan/hari dibulatkan ke atas, lewat tenggat, nama unik), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
+- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), preset catat cepat (kembar, batas 8, catat hari ini, format ringkas "8rb"), tujuan tabungan (kebutuhan per bulan/hari dibulatkan ke atas, lewat tenggat, nama unik), prediksi anggaran habis (rata-rata harian, hari kurang sebelum kiriman, batas aman per hari, sisa minus), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
 - `RepositoryTest`: salin seed, simpan lalu muat ulang (round-trip), baris CSV rusak dilewati, `config.properties` rusak kembali ke default.
 
-Hasil terakhir: **345 assertion lulus, 0 gagal**.
+Hasil terakhir: **362 assertion lulus, 0 gagal**.
 
 ### Pemeriksaan GUI yang sudah dilakukan
 
@@ -231,6 +231,7 @@ Hasil terakhir: **345 assertion lulus, 0 gagal**.
 - [ ] Klik preset "Kopi 8rb" di Catat cepat: transaksi hari ini tercatat dan saldo berkurang Rp8.000.
 - [ ] Buka **Laporan**: kolom "Perubahan" menunjukkan naik/turun per kategori dibanding hari yang sama periode lalu.
 - [ ] Klik tujuan "Laptop baru" di Target Tabungan, naikkan Terkumpul, simpan: progres dan kebutuhan per bulan ikut berubah.
+- [ ] Catat transaksi besar (misalnya Rp500.000): baris perkiraan di Dashboard berubah oranye "Habis ±tanggal, kurang N hari" dan tooltip-nya memberi batas belanja aman per hari.
 - [ ] Centang "kos ditanggung orang tua": dana tersedia naik sebesar biaya kos.
 - [ ] Target tabungan di atas batas: ditolak dengan pesan.
 - [ ] Ganti kota ke Surabaya: faktor dan batas tier berubah, rekomendasi hiburan mengikuti kota.

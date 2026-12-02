@@ -26,6 +26,7 @@ import model.Anggaran;
 import model.Kiriman;
 import model.Mahasiswa;
 import model.Peringatan;
+import service.PrediksiAnggaran;
 import service.SistemKeuangan;
 import util.DateHelper;
 import util.RupiahFormatter;
@@ -40,6 +41,7 @@ public class DashboardPanel extends BasePanel {
     private final JLabel nilaiSisa = new JLabel("-");
     private final Meter meterSisa = new Meter(Tema.PRIMER, 8);
     private final JLabel ketSisa = Tema.keterangan(" ");
+    private final JLabel ketPrediksi = Tema.keterangan(" ");
     private final JLabel nilaiHarian = angkaKecil();
     private final JLabel ketHarian = Tema.keterangan(" ");
     private final JLabel nilaiSaldo = angkaKecil();
@@ -99,11 +101,25 @@ public class DashboardPanel extends BasePanel {
         ((BorderLayout) getIsi().getLayout()).setVgap(0);
     }
 
+    private static final int LEBAR_SISA = 280;
+
     private JComponent kartuUtama() {
         PanelBulat kartu = new PanelBulat(new GridBagLayout());
         kartu.setBorder(BorderFactory.createEmptyBorder(20, 22, 20, 22));
 
-        JPanel kiri = new JPanel();
+        JPanel kiri = new JPanel() {
+            // Lebar tetap agar angka besar dan baris perkiraan tidak terpotong di jendela sempit.
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                return new Dimension(Math.max(LEBAR_SISA, d.width), d.height);
+            }
+
+            @Override
+            public Dimension getMinimumSize() {
+                return new Dimension(LEBAR_SISA, super.getMinimumSize().height);
+            }
+        };
         kiri.setOpaque(false);
         kiri.setLayout(new BoxLayout(kiri, BoxLayout.Y_AXIS));
         JLabel judul = Tema.keterangan("Sisa anggaran");
@@ -111,14 +127,18 @@ public class DashboardPanel extends BasePanel {
         nilaiSisa.setFont(Tema.FONT_ANGKA_BESAR);
         nilaiSisa.setForeground(Tema.TEKS);
         nilaiSisa.setBorder(BorderFactory.createEmptyBorder(4, 0, 12, 0));
-        for (JComponent c : new JComponent[] {judul, nilaiSisa, meterSisa, ketSisa}) {
+        for (JComponent c : new JComponent[] {judul, nilaiSisa, meterSisa, ketSisa, ketPrediksi}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
         }
         ketSisa.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        ketPrediksi.setFont(Tema.FONT_LABEL);
+        ketPrediksi.setIconTextGap(7);
+        ketPrediksi.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         kiri.add(judul);
         kiri.add(nilaiSisa);
         kiri.add(meterSisa);
         kiri.add(ketSisa);
+        kiri.add(ketPrediksi);
 
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = 0;
@@ -231,9 +251,11 @@ public class DashboardPanel extends BasePanel {
             ketSisa.setForeground(Tema.BAHAYA);
         } else {
             ketSisa.setText("Terpakai " + RupiahFormatter.format(terpakai) + " dari "
-                    + RupiahFormatter.format(dana) + (aktif == null ? "" : "  ·  " + sisaHari + " hari lagi"));
+                    + RupiahFormatter.format(dana));
             ketSisa.setForeground(Tema.TEKS_SEKUNDER);
         }
+
+        isiPrediksi(sistem.getPrediksiAnggaran());
 
         long hariIniTotal = sistem.getTotalTransaksiPadaTanggal(hariIni);
         nilaiHarian.setText(RupiahFormatter.format(a.getBudgetHarian()));
@@ -265,6 +287,62 @@ public class DashboardPanel extends BasePanel {
 
         grafik.setData(sistem.getTotalPerKategoriPeriode());
         isiPeringatan(sistem.getDaftarPeringatan());
+    }
+
+    /** Satu baris perkiraan di bawah meter sisa anggaran; rinciannya di tooltip. */
+    private void isiPrediksi(PrediksiAnggaran p) {
+        if (p == null || p.belumAdaData()) {
+            ketPrediksi.setText(p == null ? " " : "Belum ada belanja untuk diperkirakan");
+            ketPrediksi.setForeground(Tema.TEKS_SEKUNDER);
+            ketPrediksi.setIcon(null);
+            ketPrediksi.setToolTipText(null);
+            return;
+        }
+        String kiriman = tanpaTahun(p.kirimanBerikutnya());
+        String rincian = "Rata-rata belanja " + RupiahFormatter.format(p.rataPerHari()) + "/hari sejak kiriman diterima.";
+        Color warna;
+        if (p.cukup()) {
+            warna = Tema.SUKSES;
+            ketPrediksi.setText("Cukup sampai kiriman " + kiriman);
+            ketPrediksi.setToolTipText("<html>" + rincian
+                    + "<br>Dengan pola ini sisa anggaran bertahan sampai kiriman berikutnya.</html>");
+        } else {
+            warna = Tema.WASPADA;
+            ketPrediksi.setText("Habis ±" + tanpaTahun(p.tanggalHabis()) + ", kurang " + p.hariKurang() + " hari");
+            ketPrediksi.setToolTipText("<html>" + rincian + "<br>Dengan pola ini anggaran habis sekitar "
+                    + DateHelper.formatSingkat(p.tanggalHabis()) + ", " + p.hariKurang()
+                    + " hari sebelum kiriman.<br>Agar cukup sampai " + kiriman + ", batasi belanja "
+                    + RupiahFormatter.format(p.batasAmanPerHari()) + "/hari.</html>");
+        }
+        ketPrediksi.setForeground(warna);
+        ketPrediksi.setIcon(new TitikWarna(warna));
+    }
+
+    private static String tanpaTahun(LocalDate tanggal) {
+        String teks = DateHelper.formatSingkat(tanggal);
+        return teks.substring(0, teks.length() - 5);
+    }
+
+    /** Titik bulat kecil sebagai penanda status di depan teks. */
+    private record TitikWarna(Color warna) implements javax.swing.Icon {
+        @Override
+        public void paintIcon(java.awt.Component c, java.awt.Graphics g, int x, int y) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            Tema.halus(g2);
+            g2.setColor(warna);
+            g2.fillOval(x, y + 1, 7, 7);
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 7;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 9;
+        }
     }
 
     private static double rasio(long terpakai, long jatah) {

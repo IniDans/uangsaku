@@ -763,6 +763,20 @@ public class SistemKeuangan {
         return (int) Math.min(hari, aktif.hitungJumlahHari());
     }
 
+    /**
+     * Perkiraan kapan sisa anggaran habis dengan rata-rata belanja harian periode ini.
+     * Null bila belum ada kiriman aktif atau periodenya belum mulai.
+     */
+    public PrediksiAnggaran getPrediksiAnggaran() {
+        Kiriman aktif = mahasiswa.getKirimanAktif();
+        int hari = getHariBerjalan();
+        if (aktif == null || hari == 0) {
+            return null;
+        }
+        return PrediksiAnggaran.hitung(hariIni(), hari, getTotalTransaksiPeriode(), getSisaAnggaran(),
+                aktif.getTanggalBerikutnya());
+    }
+
     /** Periode kiriman tepat sebelum periode aktif, atau null bila tidak ada. */
     public RingkasanPeriode getPeriodeSebelumnya() {
         Kiriman aktif = mahasiswa.getKirimanAktif();

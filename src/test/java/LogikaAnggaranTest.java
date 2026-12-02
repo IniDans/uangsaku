@@ -12,6 +12,7 @@ import model.Transaksi;
 import model.PresetTransaksi;
 import model.TujuanTabungan;
 import service.PerbandinganKategori;
+import service.PrediksiAnggaran;
 import service.RingkasanPeriode;
 import service.SistemKeuangan;
 
@@ -524,6 +525,48 @@ public final class LogikaAnggaranTest {
                 s.hapusTujuan(tiket.getIdTujuan());
                 Uji.sama(2, s.getDaftarTujuan().size(), "tujuan terhapus");
                 Uji.sama(saldo, s.getSaldo(), "tujuan tidak menyentuh saldo");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("Prediksi anggaran: kapan habis dibanding kiriman berikutnya", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan kosong = Uji.sistemKosong(f);
+                Uji.benar(kosong.getPrediksiAnggaran() == null, "tanpa kiriman: tidak ada prediksi");
+
+                SistemKeuangan s = skenarioDasar(f); // dana 855rb, hari ke-18, kiriman berikutnya 1 Des
+                LocalDate desember = LocalDate.of(2026, 12, 1);
+                PrediksiAnggaran p = s.getPrediksiAnggaran();
+                Uji.benar(p.belumAdaData(), "belum ada belanja");
+                Uji.benar(p.cukup(), "tanpa belanja dianggap cukup");
+                Uji.sama(desember, p.kirimanBerikutnya(), "kiriman berikutnya");
+
+                // 180rb / 18 hari = 10rb/hari; sisa 675rb cukup 67 hari lagi.
+                s.tambahTransaksi(LocalDate.of(2026, 11, 2), "Makan", "Belanja bulanan", 180_000);
+                p = s.getPrediksiAnggaran();
+                Uji.sama(10_000L, p.rataPerHari(), "rata-rata per hari");
+                Uji.sama(s.hariIni().plusDays(67), p.tanggalHabis(), "675rb / 10rb = 67 hari");
+                Uji.benar(p.cukup(), "cukup sampai kiriman");
+                Uji.sama(0L, p.hariKurang(), "tidak kurang");
+                Uji.sama(675_000L / 13, p.batasAmanPerHari(), "batas aman = sisa / 13 hari");
+
+                // 720rb / 18 = 40rb/hari; sisa 135rb habis 3 hari lagi (21 Nov), 9 hari sebelum kiriman.
+                s.tambahTransaksi(LocalDate.of(2026, 11, 10), "Makan", "Traktir", 540_000);
+                p = s.getPrediksiAnggaran();
+                Uji.sama(40_000L, p.rataPerHari(), "rata-rata naik");
+                Uji.sama(LocalDate.of(2026, 11, 21), p.tanggalHabis(), "perkiraan habis");
+                Uji.benar(!p.cukup(), "tidak cukup");
+                Uji.sama(9L, p.hariKurang(), "22 Nov s/d 30 Nov tanpa uang");
+                Uji.sama(10_384L, p.batasAmanPerHari(), "135rb / 13 hari");
+
+                // Sudah minus: habis hari ini, batas aman 0.
+                s.tambahTransaksi(s.hariIni(), "Makan", "Bayar utang", 200_000);
+                p = s.getPrediksiAnggaran();
+                Uji.sama(s.hariIni(), p.tanggalHabis(), "sisa minus: habis hari ini");
+                Uji.sama(12L, p.hariKurang(), "19 Nov s/d 30 Nov");
+                Uji.sama(0L, p.batasAmanPerHari(), "batas aman tidak negatif");
             } finally {
                 Uji.hapusFolder(f);
             }
