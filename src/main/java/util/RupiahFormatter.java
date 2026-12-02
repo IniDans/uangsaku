@@ -17,6 +17,25 @@ public final class RupiahFormatter {
         return nominal < 0 ? "-" + hasil : hasil;
     }
 
+    /** Bentuk pendek untuk tombol dan label sempit: 8000 -> "8rb", 1500 -> "1,5rb", 2000000 -> "2jt". */
+    public static String formatRingkas(long nominal) {
+        long mutlak = Math.abs(nominal);
+        String hasil;
+        if (mutlak >= 1_000_000) {
+            hasil = satuDesimal(mutlak / 1_000_000.0) + "jt";
+        } else if (mutlak >= 1_000) {
+            hasil = satuDesimal(mutlak / 1_000.0) + "rb";
+        } else {
+            hasil = "Rp" + mutlak;
+        }
+        return nominal < 0 ? "-" + hasil : hasil;
+    }
+
+    private static String satuDesimal(double nilai) {
+        double bulat = Math.floor(nilai * 10 + 0.5) / 10;
+        return bulat == Math.rint(bulat) ? String.valueOf((long) bulat) : String.valueOf(bulat).replace('.', ',');
+    }
+
     /** Format angka tanpa "Rp", dipakai untuk mengisi kolom input. */
     public static String formatAngka(long nominal) {
         return NumberFormat.getIntegerInstance(INDONESIA).format(nominal);

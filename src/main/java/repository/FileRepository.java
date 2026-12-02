@@ -16,6 +16,7 @@ import model.Kota;
 import model.Mahasiswa;
 import model.PengeluaranTetap;
 import model.Peringatan;
+import model.PresetTransaksi;
 import model.TargetTabungan;
 import model.TempatHiburan;
 import model.Transaksi;
@@ -41,9 +42,11 @@ public class FileRepository {
 
     private static final int MAKS_PERCOBAAN_TULIS = 5;
     public static final String FILE_KOTA = "kota.csv";
+    public static final String FILE_PRESET = "preset_transaksi.csv";
 
     private static final List<String> SEMUA_FILE = List.of(FILE_MAHASISWA, FILE_DOMPET, FILE_KIRIMAN,
-            FILE_PENGELUARAN_TETAP, FILE_TABUNGAN, FILE_TRANSAKSI, FILE_TEMPAT_HIBURAN, FILE_PERINGATAN, FILE_KOTA);
+            FILE_PENGELUARAN_TETAP, FILE_TABUNGAN, FILE_TRANSAKSI, FILE_TEMPAT_HIBURAN, FILE_PERINGATAN, FILE_KOTA,
+            FILE_PRESET);
 
     private final Path folderData;
     private final Path folderSeed;
@@ -161,6 +164,18 @@ public class FileRepository {
         return hasil;
     }
 
+    public List<PresetTransaksi> muatPreset() {
+        List<PresetTransaksi> hasil = new ArrayList<>();
+        for (Baris b : bacaBaris(FILE_PRESET, 4)) {
+            try {
+                hasil.add(new PresetTransaksi(b.kolom[0], b.kolom[1], b.kolom[2], Long.parseLong(b.kolom[3].trim())));
+            } catch (RuntimeException e) {
+                lewati(FILE_PRESET, b, e);
+            }
+        }
+        return hasil;
+    }
+
     public List<TempatHiburan> muatTempatHiburan() {
         List<TempatHiburan> hasil = new ArrayList<>();
         // 7 kolom (dengan kategori); file format lama 6 kolom tetap terbaca dengan kategori "Lainnya".
@@ -237,6 +252,14 @@ public class FileRepository {
                     t.getKeterangan(), t.getNominal()));
         }
         tulisFile(FILE_TRANSAKSI, "idTransaksi;tanggal;kategori;keterangan;nominal", baris);
+    }
+
+    public void simpanPreset(List<PresetTransaksi> daftar) throws IOException {
+        List<String> baris = new ArrayList<>();
+        for (PresetTransaksi p : daftar) {
+            baris.add(gabung(p.getIdPreset(), p.getKategori(), p.getKeterangan(), p.getNominal()));
+        }
+        tulisFile(FILE_PRESET, "idPreset;kategori;keterangan;nominal", baris);
     }
 
     public void simpanTempatHiburan(List<TempatHiburan> daftar) throws IOException {

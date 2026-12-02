@@ -21,6 +21,7 @@ import model.Pengeluaran;
 import model.PengeluaranHarian;
 import model.PengeluaranTetap;
 import model.Peringatan;
+import model.PresetTransaksi;
 import model.TargetTabungan;
 import model.TempatHiburan;
 import model.TierAnggaran;
@@ -62,6 +63,10 @@ public class SistemKeuangan {
     private final List<TempatHiburan> daftarTempatHiburan = new ArrayList<>();
     private final List<Peringatan> daftarPeringatan = new ArrayList<>();
     private final List<Kota> daftarKota = new ArrayList<>();
+    private final List<PresetTransaksi> daftarPreset = new ArrayList<>();
+
+    /** Batas preset catat cepat, agar deretan tombolnya tetap ringkas. */
+    public static final int MAKS_PRESET = 8;
 
     public SistemKeuangan(FileRepository repository, AppConfig config) {
         this(repository, config, Clock.systemDefaultZone());
@@ -113,6 +118,8 @@ public class SistemKeuangan {
         daftarTempatHiburan.addAll(repository.muatTempatHiburan());
         daftarPeringatan.clear();
         daftarPeringatan.addAll(repository.muatPeringatan());
+        daftarPreset.clear();
+        daftarPreset.addAll(repository.muatPreset());
         hitungUlangAnggaran();
     }
 
@@ -128,6 +135,7 @@ public class SistemKeuangan {
             repository.simpanTransaksi(daftarTransaksi);
             repository.simpanTempatHiburan(daftarTempatHiburan);
             repository.simpanPeringatan(daftarPeringatan);
+            repository.simpanPreset(daftarPreset);
             config.simpan();
         } catch (IOException e) {
             throw new IllegalStateException("Perubahan tercatat, tetapi gagal disimpan ke file: " + e.getMessage(), e);
@@ -575,6 +583,49 @@ public class SistemKeuangan {
             }
         }
         throw new IllegalArgumentException("Transaksi tidak ditemukan.");
+    }
+
+    // ---------------- Preset catat cepat ----------------
+
+    public List<PresetTransaksi> getDaftarPreset() {
+        return List.copyOf(daftarPreset);
+    }
+
+    /** Menyimpan isian transaksi sebagai preset. Isi yang sama persis ditolak, begitu juga lebih dari MAKS_PRESET. */
+    public PresetTransaksi tambahPreset(String kategori, String keterangan, long nominal) {
+        PresetTransaksi baru = new PresetTransaksi(buatId("PRS"), kategori, keterangan, nominal); // validasi dulu
+        for (PresetTransaksi p : daftarPreset) {
+            if (p.samaIsi(baru.getKategori(), baru.getKeterangan(), baru.getNominal())) {
+                throw new IllegalArgumentException("Preset \"" + baru.getKeterangan() + "\" dengan nominal itu sudah ada.");
+            }
+        }
+        if (daftarPreset.size() >= MAKS_PRESET) {
+            throw new IllegalArgumentException("Preset maksimal " + MAKS_PRESET + ". Hapus salah satu terlebih dahulu.");
+        }
+        daftarPreset.add(baru);
+        simpanSemua();
+        return baru;
+    }
+
+    public void hapusPreset(String idPreset) {
+        PresetTransaksi p = cariPreset(idPreset);
+        daftarPreset.remove(p);
+        simpanSemua();
+    }
+
+    /** Mencatat transaksi hari ini dari preset (aturan saldo dan anggaran sama dengan tambahTransaksi). */
+    public Transaksi catatDariPreset(String idPreset) {
+        PresetTransaksi p = cariPreset(idPreset);
+        return tambahTransaksi(hariIni(), p.getKategori(), p.getKeterangan(), p.getNominal());
+    }
+
+    public PresetTransaksi cariPreset(String idPreset) {
+        for (PresetTransaksi p : daftarPreset) {
+            if (p.getIdPreset().equals(idPreset)) {
+                return p;
+            }
+        }
+        throw new IllegalArgumentException("Preset tidak ditemukan.");
     }
 
     public void hapusTransaksi(String idTransaksi) {

@@ -42,6 +42,8 @@ public final class RepositoryTest {
                 Uji.sama(2, s.getDaftarKiriman().size(), "2 kiriman");
                 Uji.sama(12, s.getTransaksiPeriodeAktif().size(), "12 transaksi di periode aktif");
                 Uji.sama(5, s.getPerbandinganKategori().size(), "seed punya periode pembanding");
+                Uji.sama(4, s.getDaftarPreset().size(), "4 preset catat cepat");
+                Uji.sama("Makan siang", s.getDaftarPreset().get(0).getKeterangan(), "preset pertama");
                 Uji.sama(43, s.getDaftarTempatHiburan().size(), "43 tempat hiburan");
                 Uji.sama(945_000L, s.getTotalPengeluaranTetap(), "total tetap");
                 Uji.sama(855_000L, s.getAnggaran().getDanaTersedia(), "dana tersedia");
@@ -90,8 +92,14 @@ public final class RepositoryTest {
                         "Taman & alam");
                 s.ubahSeleraHiburan(List.of("Taman & alam"));
                 s.ubahPersentaseBudget(0.65, 0.35);
+                s.hapusPreset(s.getDaftarPreset().get(1).getIdPreset()); // Bensin
+                s.tambahPreset("Makan", "Nasi kuning", 10_000);
 
                 SistemKeuangan baru = Uji.sistemDari(data, SEED);
+                Uji.sama(4, baru.getDaftarPreset().size(), "preset tersimpan");
+                Uji.sama("Kopi", baru.getDaftarPreset().get(1).getKeterangan(), "preset yang dihapus tidak kembali");
+                Uji.sama("Nasi kuning", baru.getDaftarPreset().get(3).getKeterangan(), "preset baru di akhir");
+                Uji.sama(10_000L, baru.getDaftarPreset().get(3).getNominal(), "nominal preset");
                 Uji.sama(s.getSaldo(), baru.getSaldo(), "saldo");
                 Uji.sama(3_390_000L, baru.getSaldo(), "saldo setelah transaksi 40rb");
                 Uji.sama(31, baru.getDaftarTransaksi().size(), "jumlah transaksi");

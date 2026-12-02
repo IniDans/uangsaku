@@ -55,6 +55,29 @@ public class Formulir extends JPanel {
         return this;
     }
 
+    /** Dua isian berdampingan dalam satu baris (misal Tanggal dan Kategori), menghemat tinggi form. */
+    public Formulir sejajar(String label1, JComponent input1, String label2, JComponent input2) {
+        JPanel dua = new JPanel(new java.awt.GridLayout(1, 2, 12, 0));
+        dua.setOpaque(false);
+        dua.add(new Formulir().tambah(label1, input1));
+        dua.add(new Formulir().tambah(label2, input2));
+        return tambahBebas(dua);
+    }
+
+    /** Komponen apa saja selebar form, misalnya deretan tombol cepat. */
+    public Formulir tambahBebas(JComponent komponen) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = baris;
+        c.weightx = 1;
+        c.anchor = GridBagConstraints.WEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(baris == 0 ? 0 : 14, 0, 0, 0);
+        baris++;
+        add(komponen, c);
+        return this;
+    }
+
     public Formulir tombol(JComponent... tombol) {
         JPanel deret = new JPanel(new TataBungkus(8));
         deret.setOpaque(false);

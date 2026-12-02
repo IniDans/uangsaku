@@ -1,6 +1,7 @@
 package view;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -11,7 +12,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
@@ -19,6 +22,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import model.Kiriman;
 import model.PengeluaranHarian;
+import model.PresetTransaksi;
 import model.Transaksi;
 import service.SistemKeuangan;
 import util.DateHelper;
@@ -46,15 +50,19 @@ public class TransaksiPanel extends BasePanel {
     private final JTextField saringDari = Tema.kolomPetunjuk("dd/MM/yyyy", 8);
     private final JTextField saringSampai = Tema.kolomPetunjuk("dd/MM/yyyy", 8);
     private final JLabel hasilSaring = new JLabel(" ");
+    private final JPanel deretPreset = new JPanel(new Formulir.TataBungkus(6));
+    private final JButton tombolTambah = Tema.tombolPrimer("Tambah");
+    private final JButton tombolBersih = Tema.tombolSekunder("Bersihkan");
+    private final JButton tombolUbah = Tema.tombolPrimer("Simpan perubahan");
+    private final JButton tombolHapus = Tema.tombolBahaya("Hapus");
+    private final JButton tombolBatal = Tema.tombolSekunder("Batal");
 
     public TransaksiPanel(SistemKeuangan sistem, Runnable penyegar) {
         super(sistem, penyegar, "Transaksi Harian",
                 "Catat setiap pengeluaran harian. Makan, jajan, transportasi, dan lainnya masuk pos makan & kebutuhan.");
 
-        JButton tambah = Tema.tombolPrimer("Tambah");
-        tambah.addActionListener(e -> simpanTransaksi(null));
-        JButton ubah = Tema.tombolSekunder("Simpan perubahan");
-        ubah.addActionListener(e -> {
+        tombolTambah.addActionListener(e -> simpanTransaksi(null));
+        tombolUbah.addActionListener(e -> {
             Transaksi t = terpilih();
             if (t == null) {
                 tampilkanError("Pilih transaksi di tabel terlebih dahulu.");
@@ -62,17 +70,29 @@ public class TransaksiPanel extends BasePanel {
             }
             simpanTransaksi(t);
         });
-        JButton hapus = Tema.tombolBahaya("Hapus");
-        hapus.addActionListener(e -> hapusTransaksi());
-        JButton bersih = Tema.tombolSekunder("Bersihkan");
-        bersih.addActionListener(e -> bersihkanForm());
+        tombolHapus.addActionListener(e -> hapusTransaksi());
+        tombolBersih.addActionListener(e -> bersihkanForm());
+        tombolBatal.addActionListener(e -> bersihkanForm());
 
+        // Catat cepat: deretan preset sekali klik di atas form.
+        deretPreset.setOpaque(false);
+        JPanel cepat = new JPanel(new BorderLayout(0, 8));
+        cepat.setOpaque(false);
+        cepat.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Tema.GARIS),
+                BorderFactory.createEmptyBorder(0, 0, 16, 0)));
+        JLabel judulCepat = Tema.label("Catat cepat, hari ini");
+        judulCepat.setToolTipText("Klik preset untuk langsung mencatatnya. Klik kanan untuk mengisi form atau menghapus.");
+        cepat.add(judulCepat, BorderLayout.NORTH);
+        cepat.add(deretPreset, BorderLayout.CENTER);
+
+        inputTanggal.setToolTipText("Format dd/MM/yyyy, tidak boleh di masa depan");
         Formulir form = new Formulir()
-                .tambah("Tanggal", inputTanggal, "Format dd/MM/yyyy, tidak boleh di masa depan")
-                .tambah("Kategori", pilihKategori)
-                .tambah("Keterangan", inputKeterangan)
-                .tambah("Nominal (Rp)", inputNominal);
-        form.tombol(tambah, ubah, hapus, bersih);
+                .tambahBebas(cepat)
+                .sejajar("Tanggal", inputTanggal, "Kategori", pilihKategori)
+                .sejajar("Keterangan", inputKeterangan, "Nominal (Rp)", inputNominal);
+        form.tombol(tombolTambah, tombolBersih, tombolUbah, tombolHapus, tombolBatal);
+        aturModeUbah(false);
         inputTanggal.setText(DateHelper.formatInput(sistem.hariIni()));
 
         // Ringkasan sebagai satu baris angka di atas, supaya form dan tabel mendapat tinggi penuh.
@@ -90,8 +110,12 @@ public class TransaksiPanel extends BasePanel {
         Tema.kolomBadge(tabel, 4);
         // Memilih baris di tabel mengisi form, lalu "Simpan perubahan" memperbarui transaksi itu.
         tabel.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) {
+                return;
+            }
             Transaksi t = terpilih();
-            if (!e.getValueIsAdjusting() && t != null) {
+            aturModeUbah(t != null);
+            if (t != null) {
                 inputTanggal.setText(DateHelper.formatInput(t.getTanggal()));
                 pilihKategori.setSelectedItem(t.getKategori());
                 inputKeterangan.setText(t.getKeterangan());
@@ -101,7 +125,7 @@ public class TransaksiPanel extends BasePanel {
 
         JPanel bawah = new JPanel(new BorderLayout(16, 0));
         bawah.setOpaque(false);
-        bawah.add(Tema.lebarTetap(penahan, 360), BorderLayout.WEST);
+        bawah.add(Tema.lebarTetap(penahan, 340), BorderLayout.WEST);
         JPanel riwayat = new JPanel(new BorderLayout(0, 12));
         riwayat.setOpaque(false);
         riwayat.add(barSaring(), BorderLayout.NORTH);
@@ -126,10 +150,22 @@ public class TransaksiPanel extends BasePanel {
 
     /** Kata kunci + kategori di baris pertama, rentang tanggal di baris kedua. Tabel tersaring saat mengetik. */
     private JPanel barSaring() {
+        JButton reset = Tema.tombolSekunder("Reset");
+        reset.setToolTipText("Hapus semua saringan");
+        reset.addActionListener(e -> {
+            saringKunci.setText("");
+            saringDari.setText("");
+            saringSampai.setText("");
+            saringKategori.setSelectedIndex(0);
+        });
+        JPanel kanan1 = new JPanel(new BorderLayout(8, 0));
+        kanan1.setOpaque(false);
+        kanan1.add(Tema.lebarTetap(saringKategori, 150), BorderLayout.CENTER);
+        kanan1.add(reset, BorderLayout.EAST);
         JPanel baris1 = new JPanel(new BorderLayout(8, 0));
         baris1.setOpaque(false);
         baris1.add(saringKunci, BorderLayout.CENTER);
-        baris1.add(Tema.lebarTetap(saringKategori, 160), BorderLayout.EAST);
+        baris1.add(kanan1, BorderLayout.EAST);
 
         JButton periode = Tema.tombolSekunder("Periode aktif");
         periode.setToolTipText("Tampilkan transaksi sejak kiriman aktif diterima");
@@ -142,13 +178,11 @@ public class TransaksiPanel extends BasePanel {
             saringDari.setText(DateHelper.formatInput(aktif.getTanggalTerima()));
             saringSampai.setText("");
         });
-        JButton reset = Tema.tombolSekunder("Reset");
-        reset.addActionListener(e -> {
-            saringKunci.setText("");
-            saringDari.setText("");
-            saringSampai.setText("");
-            saringKategori.setSelectedIndex(0);
-        });
+        for (JTextField f : new JTextField[] {saringDari, saringSampai}) {
+            Dimension d = f.getPreferredSize();
+            f.setPreferredSize(new Dimension(96, d.height));
+            f.setMinimumSize(new Dimension(88, d.height));
+        }
 
         JPanel baris2 = new JPanel(new GridBagLayout());
         baris2.setOpaque(false);
@@ -163,9 +197,8 @@ public class TransaksiPanel extends BasePanel {
         c.weightx = 1;
         baris2.add(new JLabel(), c);
         c.weightx = 0;
-        baris2.add(periode, c);
         c.insets = new Insets(0, 0, 0, 0);
-        baris2.add(reset, c);
+        baris2.add(periode, c);
 
         DocumentListener ubah = new DocumentListener() {
             @Override
@@ -230,7 +263,7 @@ public class TransaksiPanel extends BasePanel {
         for (Transaksi t : tampil) {
             boolean periodeIni = aktif != null && aktif.isDalamPeriode(t.getTanggal());
             model.addRow(new Object[] {
-                DateHelper.formatIndonesia(t.getTanggal()), t.getKategori(), t.getKeterangan(),
+                DateHelper.formatSingkat(t.getTanggal()), t.getKategori(), t.getKeterangan(),
                 RupiahFormatter.format(t.getNominal()), periodeIni ? "Aktif" : "Lalu"
             });
         }
@@ -272,8 +305,103 @@ public class TransaksiPanel extends BasePanel {
         return baris < 0 || baris >= tampil.size() ? null : tampil.get(baris);
     }
 
+    /** Mode tambah: Tambah + Bersihkan. Mode ubah (baris tabel dipilih): Simpan perubahan + Hapus + Batal. */
+    private void aturModeUbah(boolean ubah) {
+        tombolTambah.setVisible(!ubah);
+        tombolBersih.setVisible(!ubah);
+        tombolUbah.setVisible(ubah);
+        tombolHapus.setVisible(ubah);
+        tombolBatal.setVisible(ubah);
+        if (tombolTambah.getParent() != null) {
+            tombolTambah.getParent().revalidate();
+            tombolTambah.getParent().repaint();
+        }
+    }
+
+    private void isiPreset() {
+        deretPreset.removeAll();
+        for (PresetTransaksi p : sistem.getDaftarPreset()) {
+            Chip chip = new Chip(p.getKeterangan() + " " + RupiahFormatter.formatRingkas(p.getNominal()));
+            chip.setToolTipText("Catat " + p.getKeterangan() + " " + RupiahFormatter.format(p.getNominal())
+                    + " (" + p.getKategori() + ") untuk hari ini. Klik kanan: isi ke form atau hapus.");
+            chip.addActionListener(e -> {
+                chip.setSelected(false);
+                catatCepat(p);
+            });
+            chip.setComponentPopupMenu(menuPreset(p));
+            deretPreset.add(chip);
+        }
+        Chip baru = new Chip("+ Preset");
+        baru.setToolTipText("Simpan isian form (kategori, keterangan, nominal) sebagai preset baru");
+        baru.addActionListener(e -> {
+            baru.setSelected(false);
+            simpanSebagaiPreset();
+        });
+        deretPreset.add(baru);
+        deretPreset.revalidate();
+        deretPreset.repaint();
+    }
+
+    private JPopupMenu menuPreset(PresetTransaksi p) {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem isi = new JMenuItem("Isi ke form");
+        isi.addActionListener(e -> {
+            bersihkanForm();
+            pilihKategori.setSelectedItem(p.getKategori());
+            inputKeterangan.setText(p.getKeterangan());
+            inputNominal.setText(RupiahFormatter.formatAngka(p.getNominal()));
+            inputNominal.requestFocusInWindow();
+        });
+        JMenuItem hapus = new JMenuItem("Hapus preset");
+        hapus.setForeground(Tema.BAHAYA);
+        hapus.addActionListener(e -> {
+            if (jalankan(() -> sistem.hapusPreset(p.getIdPreset()))) {
+                info("Preset \"" + p.getKeterangan() + "\" dihapus.");
+            }
+        });
+        for (JMenuItem m : new JMenuItem[] {isi, hapus}) {
+            m.setFont(Tema.FONT_BIASA);
+            menu.add(m);
+        }
+        return menu;
+    }
+
+    private void catatCepat(PresetTransaksi p) {
+        if (sistem.melebihiSisaAnggaran(p.getNominal(), sistem.hariIni(), null)) {
+            String pesan = p.getKeterangan() + " " + RupiahFormatter.format(p.getNominal()) + " melebihi sisa anggaran "
+                    + RupiahFormatter.format(sistem.getSisaAnggaran()) + ".\nTetap catat transaksi ini?";
+            if (!konfirmasi(pesan, "Melebihi sisa anggaran")) {
+                return;
+            }
+        }
+        if (jalankan(() -> sistem.catatDariPreset(p.getIdPreset()))) {
+            info("Tercatat: " + p.getKeterangan() + " " + RupiahFormatter.format(p.getNominal()) + ".");
+        }
+    }
+
+    private void simpanSebagaiPreset() {
+        if (inputKeterangan.getText().isBlank() || inputNominal.getText().isBlank()) {
+            tampilkanError("Isi kategori, keterangan, dan nominal di form, lalu klik \"+ Preset\" untuk menyimpannya.");
+            inputKeterangan.requestFocusInWindow();
+            return;
+        }
+        final long nominal;
+        try {
+            nominal = RupiahFormatter.parse(inputNominal.getText(), "Nominal");
+        } catch (RuntimeException ex) {
+            tampilkanError(ex.getMessage());
+            return;
+        }
+        String kategori = (String) pilihKategori.getSelectedItem();
+        String keterangan = inputKeterangan.getText();
+        if (jalankan(() -> sistem.tambahPreset(kategori, keterangan, nominal))) {
+            info("Preset \"" + keterangan.trim() + "\" disimpan.");
+        }
+    }
+
     private void bersihkanForm() {
         tabel.clearSelection();
+        aturModeUbah(false);
         inputTanggal.setText(DateHelper.formatInput(sistem.hariIni()));
         inputKeterangan.setText("");
         inputNominal.setText("");
@@ -328,6 +456,7 @@ public class TransaksiPanel extends BasePanel {
 
     @Override
     public void muatUlang() {
+        isiPreset();
         terapkanSaring();
         long sisa = sistem.getSisaAnggaran();
         long hariIni = sistem.getTotalTransaksiPadaTanggal(sistem.hariIni());

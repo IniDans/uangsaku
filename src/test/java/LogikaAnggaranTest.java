@@ -9,6 +9,7 @@ import model.PengeluaranTetap;
 import model.TempatHiburan;
 import model.TierAnggaran;
 import model.Transaksi;
+import model.PresetTransaksi;
 import service.PerbandinganKategori;
 import service.RingkasanPeriode;
 import service.SistemKeuangan;
@@ -432,6 +433,48 @@ public final class LogikaAnggaranTest {
                 Uji.sama("-", banding.get(2).keterangan(), "transportasi nol di keduanya");
                 Uji.sama("Sama", new PerbandinganKategori("X", 10_000, 10_000).keterangan(), "tidak berubah");
                 Uji.benar(new PerbandinganKategori("X", 1, 0).perubahan() == null, "pembanding nol: perubahan null");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("Preset catat cepat: tambah, catat hari ini, hapus, validasi", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = Uji.sistemKosong(f);
+                s.tambahKiriman(2_000_000, TGL_1_NOV, null);
+                PresetTransaksi kopi = s.tambahPreset("jajan", "  Kopi ", 8_000);
+                Uji.sama("Jajan", kopi.getKategori(), "kategori dibakukan");
+                Uji.sama("Kopi", kopi.getKeterangan(), "keterangan dirapikan");
+                Uji.ditolak(() -> s.tambahPreset("Jajan", "kopi", 8_000), "sudah ada", "preset kembar ditolak");
+                s.tambahPreset("Jajan", "Kopi", 10_000); // nominal beda boleh
+
+                long saldo = s.getSaldo();
+                s.catatDariPreset(kopi.getIdPreset());
+                Uji.sama(saldo - 8_000, s.getSaldo(), "catat dari preset memotong saldo");
+                Uji.sama(1, s.getDaftarTransaksi().size(), "satu transaksi tercatat");
+                Uji.sama(s.hariIni(), s.getDaftarTransaksi().get(0).getTanggal(), "tanggal = hari ini");
+                Uji.sama("Kopi", s.getDaftarTransaksi().get(0).getKeterangan(), "keterangan dari preset");
+
+                Uji.ditolak(() -> s.tambahPreset("Makan", "", 10_000), "wajib", "keterangan kosong ditolak");
+                Uji.ditolak(() -> s.tambahPreset("Makan", "Nasi", 0), "lebih dari Rp0", "nominal nol ditolak");
+                Uji.ditolak(() -> s.tambahPreset("Belanja", "Sabun", 5_000), "tidak dikenal", "kategori asing ditolak");
+                Uji.ditolak(() -> s.tambahPreset("Makan", "Nasi;telur", 5_000), "';'", "titik koma ditolak");
+                for (int i = 0; i < SistemKeuangan.MAKS_PRESET - 2; i++) {
+                    s.tambahPreset("Makan", "Menu " + i, 10_000);
+                }
+                Uji.ditolak(() -> s.tambahPreset("Makan", "Satu lagi", 10_000), "maksimal", "batas jumlah preset");
+
+                s.hapusPreset(kopi.getIdPreset());
+                Uji.sama(SistemKeuangan.MAKS_PRESET - 1, s.getDaftarPreset().size(), "preset terhapus");
+                Uji.ditolak(() -> s.catatDariPreset(kopi.getIdPreset()), "tidak ditemukan", "preset terhapus tidak bisa dipakai");
+                Uji.sama(1, s.getDaftarTransaksi().size(), "hapus preset tidak menyentuh transaksi");
+
+                Uji.sama("8rb", util.RupiahFormatter.formatRingkas(8_000), "format ringkas ribuan");
+                Uji.sama("1,5rb", util.RupiahFormatter.formatRingkas(1_500), "satu desimal");
+                Uji.sama("2jt", util.RupiahFormatter.formatRingkas(2_000_000), "jutaan");
+                Uji.sama("1,3jt", util.RupiahFormatter.formatRingkas(1_250_000), "dibulatkan ke atas");
+                Uji.sama("Rp500", util.RupiahFormatter.formatRingkas(500), "di bawah seribu");
             } finally {
                 Uji.hapusFolder(f);
             }

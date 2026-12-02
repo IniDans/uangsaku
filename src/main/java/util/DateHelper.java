@@ -41,6 +41,11 @@ public final class DateHelper {
         return tanggal == null ? "" : tanggal.format(FORMAT_INPUT);
     }
 
+    /** "17 Nov 2026", untuk kolom tabel yang sempit. */
+    public static String formatSingkat(LocalDate tanggal) {
+        return tanggal.format(FORMAT_SINGKAT);
+    }
+
     public static String formatIndonesia(LocalDate tanggal) {
         return tanggal == null ? "-" : tanggal.format(FORMAT_TAMPIL);
     }
