@@ -28,8 +28,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem Versi aplikasi: dari APP_VERSION (misal tag "v1.2" dari GitHub Actions), default 1.0.
+set "VERSI=%APP_VERSION%"
+if not defined VERSI set "VERSI=1.0"
+if /i "%VERSI:~0,1%"=="v" set "VERSI=%VERSI:~1%"
+
 if exist dist\UangSaku rmdir /s /q dist\UangSaku
-"%JPACKAGE%" --type app-image --name UangSaku --app-version 1.0 ^
+"%JPACKAGE%" --type app-image --name UangSaku --app-version %VERSI% ^
     --vendor "Proyek ADVPRO" ^
     --description "Sistem Manajemen Keuangan dan Uang Saku Mahasiswa Rantau" ^
     --input out\jar --main-jar UangSaku.jar --main-class Main ^
@@ -45,5 +50,5 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [OK] Aplikasi siap: dist\UangSaku\UangSaku.exe
+echo [OK] Aplikasi siap: dist\UangSaku\UangSaku.exe (versi %VERSI%)
 exit /b 0

@@ -1,0 +1,50 @@
+# Membuat rilis Windows otomatis setiap kali tag versi di-push, misalnya:
+#   git tag v1.1
+#   git push origin v1.1
+# Hasilnya UangSaku-windows.zip terlampir di halaman Releases, sehingga tombol
+# "Unduh" di README (releases/latest) langsung mengarah ke versi terbaru.
+name: Rilis Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  rilis:
+    runs-on: windows-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Uji
+        shell: cmd
+        run: call test.bat
+
+      - name: Buat aplikasi .exe
+        shell: cmd
+        env:
+          # v1.2.3 -> 1.2.3 (jpackage hanya menerima angka bertitik)
+          APP_VERSION: ${{ github.ref_name }}
+        run: call package.bat
+
+      - name: Bungkus jadi zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\UangSaku -DestinationPath UangSaku-windows.zip
+
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" UangSaku-windows.zip `
+            --title "Uang Saku ${{ github.ref_name }}" --generate-notes --latest

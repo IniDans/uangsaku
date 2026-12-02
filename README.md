@@ -34,6 +34,19 @@ Folder `dist\UangSaku` sudah membawa Java runtime sendiri, jadi bisa disalin ke 
 tanpa memasang Java. Pindahkan satu folder utuh, jangan hanya file `.exe`-nya.
 Data pengguna tersimpan di `dist\UangSaku\data\`.
 
+### Menerbitkan versi baru
+
+Rilis dibuat otomatis oleh GitHub Actions (`.github/workflows/release.yml`). Setelah perubahan di-push,
+buat tag versi lalu push tag-nya:
+
+```
+git tag v1.1
+git push origin v1.1
+```
+
+Workflow menjalankan tes, membuat `.exe` dengan versi sesuai tag, lalu menerbitkan rilis berisi
+`UangSaku-windows.zip`. Tombol **Unduh** di atas selalu mengarah ke rilis terbaru, jadi tidak perlu diubah.
+
 Jalankan dari folder proyek (skrip akan pindah ke folder itu sendiri). Hasil kompilasi masuk ke `out/`.
 Saat pertama kali dibuka, isi `data/seed/` disalin ke `data/` dan `data/config.properties` dibuat dengan nilai default.
 
