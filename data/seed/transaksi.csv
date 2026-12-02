@@ -1,4 +1,22 @@
 idTransaksi;tanggal;kategori;keterangan;nominal
+TRX-101;2026-10-01;Makan;Nasi pecel;12000
+TRX-102;2026-10-02;Makan;Mie ayam;13000
+TRX-103;2026-10-03;Jajan;Boba;22000
+TRX-104;2026-10-04;Hiburan;Karaoke bareng teman;60000
+TRX-105;2026-10-06;Makan;Ayam geprek;15000
+TRX-106;2026-10-07;Transportasi;Ojek online;18000
+TRX-107;2026-10-09;Makan;Warteg;13000
+TRX-108;2026-10-11;Jajan;Kopi susu;18000
+TRX-109;2026-10-12;Hiburan;Nonton bioskop;45000
+TRX-110;2026-10-14;Lainnya;Print laporan praktikum;15000
+TRX-111;2026-10-16;Makan;Nasi padang;20000
+TRX-112;2026-10-18;Jajan;Martabak manis;25000
+TRX-113;2026-10-20;Makan;Bakso;15000
+TRX-114;2026-10-22;Transportasi;Parkir kampus;2000
+TRX-115;2026-10-24;Hiburan;Ngopi di kafe;35000
+TRX-116;2026-10-26;Makan;Seblak;12000
+TRX-117;2026-10-28;Makan;Nasi goreng;14000
+TRX-118;2026-10-30;Jajan;Es teh & gorengan;8000
 TRX-001;2026-11-01;Makan;Nasi pecel;12000
 TRX-002;2026-11-02;Makan;Ayam geprek;15000
 TRX-003;2026-11-03;Jajan;Es teh & gorengan;8000

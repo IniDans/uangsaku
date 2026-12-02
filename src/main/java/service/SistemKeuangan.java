@@ -3,6 +3,7 @@ package service;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -612,6 +613,71 @@ public class SistemKeuangan {
             total += t.getNominal();
         }
         return total;
+    }
+
+    // =====================================================================
+    // LAPORAN: RIWAYAT PERIODE DAN PERBANDINGAN
+    // =====================================================================
+
+    /** Ringkasan setiap periode kiriman, terbaru dulu. */
+    public List<RingkasanPeriode> getRiwayatPeriode() {
+        List<Kiriman> urut = new ArrayList<>(daftarKiriman);
+        urut.sort(Comparator.comparing(Kiriman::getTanggalTerima).reversed());
+        List<RingkasanPeriode> hasil = new ArrayList<>();
+        for (Kiriman k : urut) {
+            hasil.add(new RingkasanPeriode(k, daftarTransaksi));
+        }
+        return hasil;
+    }
+
+    /**
+     * Hari ke-berapa periode aktif saat ini (1 = hari kiriman diterima), dibatasi panjang periode.
+     * 0 bila belum ada kiriman aktif atau periodenya belum mulai.
+     */
+    public int getHariBerjalan() {
+        Kiriman aktif = mahasiswa.getKirimanAktif();
+        if (aktif == null || hariIni().isBefore(aktif.getTanggalTerima())) {
+            return 0;
+        }
+        long hari = ChronoUnit.DAYS.between(aktif.getTanggalTerima(), hariIni()) + 1;
+        return (int) Math.min(hari, aktif.hitungJumlahHari());
+    }
+
+    /** Periode kiriman tepat sebelum periode aktif, atau null bila tidak ada. */
+    public RingkasanPeriode getPeriodeSebelumnya() {
+        Kiriman aktif = mahasiswa.getKirimanAktif();
+        if (aktif == null) {
+            return null;
+        }
+        Kiriman sebelum = null;
+        for (Kiriman k : daftarKiriman) {
+            if (k.getTanggalTerima().isBefore(aktif.getTanggalTerima())
+                    && (sebelum == null || k.getTanggalTerima().isAfter(sebelum.getTanggalTerima()))) {
+                sebelum = k;
+            }
+        }
+        return sebelum == null ? null : new RingkasanPeriode(sebelum, daftarTransaksi);
+    }
+
+    /**
+     * Pengeluaran per kategori periode aktif dibanding periode sebelumnya, keduanya dihitung
+     * sampai hari ke-N yang sama. Dengan begitu periode yang baru berjalan 10 hari tidak
+     * dibandingkan dengan periode lalu yang sudah penuh 30 hari.
+     * Kosong bila belum ada periode aktif atau periode sebelumnya.
+     */
+    public List<PerbandinganKategori> getPerbandinganKategori() {
+        Kiriman aktif = mahasiswa.getKirimanAktif();
+        RingkasanPeriode lalu = getPeriodeSebelumnya();
+        if (aktif == null || lalu == null) {
+            return List.of();
+        }
+        RingkasanPeriode ini = new RingkasanPeriode(aktif, daftarTransaksi);
+        int hari = getHariBerjalan();
+        List<PerbandinganKategori> hasil = new ArrayList<>();
+        for (String k : PengeluaranHarian.DAFTAR_KATEGORI) {
+            hasil.add(new PerbandinganKategori(k, ini.totalSampaiHariKe(hari, k), lalu.totalSampaiHariKe(hari, k)));
+        }
+        return hasil;
     }
 
     public List<Transaksi> getTransaksiPeriodeAktif() {

@@ -38,14 +38,18 @@ public final class RepositoryTest {
                 Uji.sama("Mahasiswa Rantau", s.getMahasiswa().getNamaMahasiswa(), "nama dummy");
                 Uji.sama("Malang (Kota)", s.getMahasiswa().getKota().getNamaKota(), "kota dummy");
                 Uji.sama(6, s.getDaftarKota().size(), "6 kota");
-                Uji.sama(12, s.getDaftarTransaksi().size(), "12 transaksi");
+                Uji.sama(30, s.getDaftarTransaksi().size(), "30 transaksi (Oktober + November)");
+                Uji.sama(2, s.getDaftarKiriman().size(), "2 kiriman");
+                Uji.sama(12, s.getTransaksiPeriodeAktif().size(), "12 transaksi di periode aktif");
+                Uji.sama(5, s.getPerbandinganKategori().size(), "seed punya periode pembanding");
                 Uji.sama(43, s.getDaftarTempatHiburan().size(), "43 tempat hiburan");
                 Uji.sama(945_000L, s.getTotalPengeluaranTetap(), "total tetap");
                 Uji.sama(855_000L, s.getAnggaran().getDanaTersedia(), "dana tersedia");
                 Uji.sama(208_000L, s.getTotalTransaksiPeriode(), "total transaksi November");
                 Uji.sama(647_000L, s.getSisaAnggaran(), "sisa anggaran");
-                Uji.sama(1_792_000L, s.getSaldo(), "saldo dompet seed");
-                Uji.sama(s.getTotalKiriman() - 208_000L, s.getSaldo(), "saldo konsisten = kiriman - transaksi");
+                Uji.sama(3_430_000L, s.getSaldo(), "saldo dompet seed");
+                Uji.sama(s.getTotalKiriman() - SistemKeuangan.totalNominal(s.getDaftarTransaksi()), s.getSaldo(),
+                        "saldo konsisten = kiriman - transaksi");
                 Uji.sama(TierAnggaran.SEDANG, s.getTierSaatIni().getNamaTier(), "tier Sedang");
                 Uji.sama(176_500L, s.getSisaBudgetHiburan(), "sisa hiburan 256.500 - 80.000");
                 Uji.sama(22, s.getRekomendasiHiburan().size(), "22 tempat Malang terjangkau, kota lain tidak ikut");
@@ -66,7 +70,7 @@ public final class RepositoryTest {
                 tulis(data.resolve(FileRepository.FILE_TABUNGAN), "nominalTabungan", "50000");
                 SistemKeuangan s = Uji.sistemDari(data, SEED);
                 Uji.sama(50_000L, s.getTargetTabungan(), "tabungan milik pengguna dipakai");
-                Uji.sama(12, s.getDaftarTransaksi().size(), "file lain tetap dari seed");
+                Uji.sama(30, s.getDaftarTransaksi().size(), "file lain tetap dari seed");
             } finally {
                 Uji.hapusFolder(f);
             }
@@ -89,8 +93,8 @@ public final class RepositoryTest {
 
                 SistemKeuangan baru = Uji.sistemDari(data, SEED);
                 Uji.sama(s.getSaldo(), baru.getSaldo(), "saldo");
-                Uji.sama(1_752_000L, baru.getSaldo(), "saldo setelah transaksi 40rb");
-                Uji.sama(13, baru.getDaftarTransaksi().size(), "jumlah transaksi");
+                Uji.sama(3_390_000L, baru.getSaldo(), "saldo setelah transaksi 40rb");
+                Uji.sama(31, baru.getDaftarTransaksi().size(), "jumlah transaksi");
                 Uji.sama(t.getIdTransaksi(), baru.getDaftarTransaksi().get(0).getIdTransaksi(), "transaksi terbaru di atas");
                 Uji.sama("Soto & es jeruk", baru.getDaftarTransaksi().get(0).getKeterangan(), "keterangan");
                 Uji.sama("Mahasiswa Uji", baru.getMahasiswa().getNamaMahasiswa(), "nama");

@@ -20,6 +20,8 @@ public final class DateHelper {
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter FORMAT_TAMPIL =
             DateTimeFormatter.ofPattern("d MMMM yyyy", INDONESIA);
+    private static final DateTimeFormatter FORMAT_SINGKAT =
+            DateTimeFormatter.ofPattern("d MMM yyyy", INDONESIA);
 
     private DateHelper() {
     }
@@ -41,6 +43,21 @@ public final class DateHelper {
 
     public static String formatIndonesia(LocalDate tanggal) {
         return tanggal == null ? "-" : tanggal.format(FORMAT_TAMPIL);
+    }
+
+    /**
+     * Rentang ringkas untuk ruang sempit: "1–30 Nov 2026", "15 Nov – 14 Des 2026",
+     * atau "20 Des 2026 – 19 Jan 2027".
+     */
+    public static String formatRentang(LocalDate awal, LocalDate akhir) {
+        String ujung = akhir.format(FORMAT_SINGKAT);
+        if (awal.getYear() != akhir.getYear()) {
+            return awal.format(FORMAT_SINGKAT) + " \u2013 " + ujung;
+        }
+        if (awal.getMonth() != akhir.getMonth()) {
+            return awal.format(DateTimeFormatter.ofPattern("d MMM", INDONESIA)) + " \u2013 " + ujung;
+        }
+        return awal.getDayOfMonth() + "\u2013" + ujung;
     }
 
     /** Untuk file CSV. Melempar DateTimeParseException jika rusak (ditangani repository). */

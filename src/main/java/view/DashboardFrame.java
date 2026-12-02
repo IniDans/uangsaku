@@ -55,6 +55,7 @@ public class DashboardFrame extends JFrame {
         daftar("Pengeluaran Tetap", Ikon.TETAP, new PengeluaranPanel(sistem, segarkan));
         daftar("Target Tabungan", Ikon.TABUNGAN, new TabunganPanel(sistem, segarkan));
         daftar("Anggaran", Ikon.ANGGARAN, new AnggaranPanel(sistem, segarkan));
+        daftar("Laporan", Ikon.LAPORAN, new LaporanPanel(sistem, segarkan));
         daftar("Transaksi Harian", Ikon.TRANSAKSI, new TransaksiPanel(sistem, segarkan));
         daftar("Rekomendasi Hiburan", Ikon.HIBURAN, new HiburanPanel(sistem, segarkan));
         daftar("Riwayat Peringatan", Ikon.PERINGATAN, new PeringatanPanel(sistem, segarkan));
@@ -77,32 +78,49 @@ public class DashboardFrame extends JFrame {
     }
 
     private JPanel buatSidebar() {
-        JPanel sidebar = new JPanel();
-        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        JPanel sidebar = new JPanel(new BorderLayout(0, 0));
         sidebar.setBackground(Tema.SIDEBAR);
         sidebar.setPreferredSize(new Dimension(LEBAR_SIDEBAR, 0));
         sidebar.setBorder(BorderFactory.createEmptyBorder(22, 12, 16, 12));
 
-        sidebar.add(kiri(buatLogo()));
-        sidebar.add(Box.createVerticalStrut(22));
-        sidebar.add(kiri(menu.get("Dashboard")));
-        sidebar.add(kiri(judulKelompok("Keuangan")));
-        for (String n : new String[] {"Uang Kiriman", "Pengeluaran Tetap", "Target Tabungan", "Anggaran"}) {
-            sidebar.add(kiri(menu.get(n)));
+        JPanel atas = new JPanel(new BorderLayout());
+        atas.setOpaque(false);
+        atas.setBorder(BorderFactory.createEmptyBorder(0, 0, 16, 0));
+        atas.add(buatLogo(), BorderLayout.CENTER);
+
+        // Menu bisa digulir bila jendela pendek, sehingga logo dan profil tetap terlihat.
+        DashboardPanel.PanelLebar nav = new DashboardPanel.PanelLebar();
+        nav.setBackground(Tema.SIDEBAR);
+        nav.add(kiri(menu.get("Dashboard")));
+        nav.add(kiri(judulKelompok("Keuangan")));
+        for (String n : new String[] {"Uang Kiriman", "Pengeluaran Tetap", "Target Tabungan", "Anggaran", "Laporan"}) {
+            nav.add(kiri(menu.get(n)));
         }
-        sidebar.add(kiri(judulKelompok("Harian")));
+        nav.add(kiri(judulKelompok("Harian")));
         for (String n : new String[] {"Transaksi Harian", "Rekomendasi Hiburan", "Riwayat Peringatan"}) {
-            sidebar.add(kiri(menu.get(n)));
+            nav.add(kiri(menu.get(n)));
         }
-        sidebar.add(Box.createVerticalGlue());
-        sidebar.add(kiri(menu.get("Pengaturan")));
-        sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(kiri(buatProfil()));
-        JLabel catatan = new JLabel("Data tersimpan di folder data/ (CSV)");
-        catatan.setFont(Tema.biasa(11f));
-        catatan.setForeground(Tema.SIDEBAR_REDUP);
-        catatan.setBorder(BorderFactory.createEmptyBorder(10, 8, 0, 0));
-        sidebar.add(kiri(catatan));
+        javax.swing.JScrollPane gulirNav = new javax.swing.JScrollPane(nav,
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        gulirNav.setBorder(BorderFactory.createEmptyBorder());
+        gulirNav.setViewportBorder(null);
+        gulirNav.getViewport().setBackground(Tema.SIDEBAR);
+        gulirNav.setBackground(Tema.SIDEBAR);
+        gulirNav.getVerticalScrollBar().setUnitIncrement(16);
+
+        JPanel bawah = new JPanel();
+        bawah.setOpaque(false);
+        bawah.setLayout(new BoxLayout(bawah, BoxLayout.Y_AXIS));
+        bawah.add(Box.createVerticalStrut(8));
+        bawah.add(kiri(menu.get("Pengaturan")));
+        bawah.add(Box.createVerticalStrut(8));
+        JPanel profil = buatProfil();
+        profil.setToolTipText("Data tersimpan di folder data/ (CSV)");
+        bawah.add(kiri(profil));
+
+        sidebar.add(atas, BorderLayout.NORTH);
+        sidebar.add(gulirNav, BorderLayout.CENTER);
+        sidebar.add(bawah, BorderLayout.SOUTH);
         return sidebar;
     }
 
@@ -149,7 +167,7 @@ public class DashboardFrame extends JFrame {
         JLabel l = new JLabel(teks);
         l.setFont(Tema.tebal(11.5f));
         l.setForeground(Tema.SIDEBAR_REDUP);
-        l.setBorder(BorderFactory.createEmptyBorder(18, 12, 6, 0));
+        l.setBorder(BorderFactory.createEmptyBorder(14, 12, 4, 0));
         l.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         return l;
     }
@@ -227,8 +245,8 @@ public class DashboardFrame extends JFrame {
             setOpaque(false);
             setRolloverEnabled(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-            setPreferredSize(new Dimension(LEBAR_SIDEBAR - 24, 40));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            setPreferredSize(new Dimension(LEBAR_SIDEBAR - 24, 38));
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) {

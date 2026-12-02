@@ -34,6 +34,7 @@ public final class Ikon implements Icon {
     public static final String INFO = "info";
     public static final String CHEVRON = "chevron";
     public static final String GRAFIK = "grafik";
+    public static final String LAPORAN = "laporan";
 
     private final String nama;
     private final int ukuran;
@@ -217,6 +218,10 @@ public final class Ikon implements Icon {
                     g.draw(new Line2D.Double(8, 9, 15, 9));
                     g.draw(new Line2D.Double(8, 13, 19, 13));
                     g.draw(new Line2D.Double(8, 17, 12, 17));
+                    break;
+                case LAPORAN:
+                    g.draw(kotak(4.5, 3.5, 15, 17, 2));
+                    g.draw(garis(8, 15.5, 11, 12, 13.5, 14, 16.5, 9));
                     break;
                 default:
                     g.draw(new Ellipse2D.Double(4, 4, 16, 16));

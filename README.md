@@ -55,6 +55,7 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 | Pengeluaran Tetap | Tambah/ubah/hapus biaya rutin. Opsi "kos ditanggung orang tua". |
 | Target Tabungan | Atur target dengan batas maksimal yang ditampilkan beserta rumusnya. |
 | Anggaran | Rincian perhitungan langkah demi langkah, tabel tier yang sudah dikali faktor kota, saran hemat. |
+| Laporan | Pengeluaran per kategori dibanding periode kiriman sebelumnya pada hari ke-N yang sama (misal hari 1–18 vs hari 1–18), plus riwayat total setiap periode. |
 | Transaksi Harian | Catat, ubah, dan hapus pengeluaran harian (pilih baris di tabel untuk mengubah). Konfirmasi bila melebihi sisa anggaran. Riwayat bisa disaring per kategori, rentang tanggal, dan kata kunci, lengkap dengan total hasil saringan. |
 | Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); tambah, ubah, dan hapus data tempat. |
 | Riwayat Peringatan | Semua peringatan beserta jumlah per jenis. |
@@ -160,7 +161,7 @@ UMK 2026 resmi yang dipakai sebagai seed: Kota Malang Rp3.736.101, Kabupaten Mal
 ## Data dummy
 
 Saat pertama kali dijalankan, isi `data/seed/` disalin ke `data/`. Semua seed adalah **data dummy – pengalaman pribadi**, bukan hasil survei:
-profil mahasiswa, kiriman Rp2.000.000 (01/11/2026–01/12/2026), pengeluaran tetap (kos, kuota, bensin, servis), target tabungan Rp200.000, contoh transaksi, dan contoh tempat hiburan dengan biaya estimasi.
+profil mahasiswa, dua kiriman Rp2.000.000 (periode Oktober sebagai pembanding di Laporan, dan periode aktif 01/11/2026–01/12/2026), pengeluaran tetap (kos, kuota, bensin, servis), target tabungan Rp200.000, contoh transaksi, dan contoh tempat hiburan dengan biaya estimasi.
 
 ## Empat pilar OOP di kode
 
@@ -208,14 +209,14 @@ Setelah itu pilih kota tersebut di **Profil** dan tambahkan tempat hiburannya di
 
 Tes ditulis tanpa JUnit (`src/test/java`) agar tidak butuh library. Tanggal "hari ini" dipatok ke 18 November 2026 lewat `Clock`, dan setiap kasus memakai folder sementara.
 
-- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
+- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
 - `RepositoryTest`: salin seed, simpan lalu muat ulang (round-trip), baris CSV rusak dilewati, `config.properties` rusak kembali ke default.
 
-Hasil terakhir: **261 assertion lulus, 0 gagal**.
+Hasil terakhir: **289 assertion lulus, 0 gagal**.
 
 ### Pemeriksaan GUI yang sudah dilakukan
 
-- Kesembilan halaman dibuka lewat tombol sidebar dari data seed baru, tanpa exception, dan tampilannya diperiksa.
+- Kesepuluh halaman dibuka lewat tombol sidebar dari data seed baru, tanpa exception, dan tampilannya diperiksa.
 - Aksi tambah transaksi lewat form: baris baru masuk `transaksi.csv` dan saldo berkurang sesuai nominal.
 - `run.bat` dari salinan bersih: kompilasi, salin seed, dan jendela terbuka tanpa error.
 
@@ -225,6 +226,7 @@ Hasil terakhir: **261 assertion lulus, 0 gagal**.
 - [ ] Ketik kata kunci atau isi rentang tanggal di atas riwayat transaksi: tabel tersaring dan total di bawahnya berubah.
 - [ ] Pilih transaksi di tabel, ubah nominalnya, klik **Simpan perubahan**: saldo bergeser sebesar selisih.
 - [ ] Hapus transaksi: saldo kembali.
+- [ ] Buka **Laporan**: kolom "Perubahan" menunjukkan naik/turun per kategori dibanding hari yang sama periode lalu.
 - [ ] Centang "kos ditanggung orang tua": dana tersedia naik sebesar biaya kos.
 - [ ] Target tabungan di atas batas: ditolak dengan pesan.
 - [ ] Ganti kota ke Surabaya: faktor dan batas tier berubah, rekomendasi hiburan mengikuti kota.

@@ -9,6 +9,8 @@ import model.PengeluaranTetap;
 import model.TempatHiburan;
 import model.TierAnggaran;
 import model.Transaksi;
+import service.PerbandinganKategori;
+import service.RingkasanPeriode;
 import service.SistemKeuangan;
 
 /** Pengujian aturan bisnis: rumus anggaran, saldo, tier, kota adaptif, hiburan, peringatan. */
@@ -382,6 +384,54 @@ public final class LogikaAnggaranTest {
                 Uji.sama(0L, SistemKeuangan.totalNominal(new ArrayList<>()), "total daftar kosong");
                 Uji.ditolak(() -> s.saringTransaksi(null, LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 5), null),
                         "tidak boleh setelah", "rentang terbalik ditolak");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("Laporan: riwayat periode dan perbandingan hari ke-N yang sama", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = Uji.sistemKosong(f);
+                Uji.sama(0, s.getHariBerjalan(), "tanpa kiriman: hari berjalan 0");
+                Uji.benar(s.getPerbandinganKategori().isEmpty(), "tanpa kiriman: tidak ada perbandingan");
+
+                s.tambahKiriman(2_000_000, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 1));
+                s.tambahTransaksi(LocalDate.of(2026, 10, 3), "Makan", "Mie", 20_000);
+                s.tambahTransaksi(LocalDate.of(2026, 10, 10), "Hiburan", "Karaoke", 60_000);
+                s.tambahTransaksi(LocalDate.of(2026, 10, 25), "Makan", "Bakso", 30_000); // setelah hari ke-18
+                Uji.benar(s.getPerbandinganKategori().isEmpty(), "satu periode saja: belum ada pembanding");
+
+                s.tambahKiriman(2_000_000, TGL_1_NOV, null);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 2), "Makan", "Nasi", 25_000);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 5), "Jajan", "Boba", 15_000);
+
+                Uji.sama(18, s.getHariBerjalan(), "18 November = hari ke-18");
+                List<RingkasanPeriode> riwayat = s.getRiwayatPeriode();
+                Uji.sama(2, riwayat.size(), "dua periode");
+                Uji.sama(TGL_1_NOV, riwayat.get(0).getMulai(), "terbaru dulu");
+                Uji.sama(LocalDate.of(2026, 10, 31), riwayat.get(1).getAkhir(), "akhir periode = sehari sebelum kiriman berikutnya");
+                Uji.sama(110_000L, riwayat.get(1).getTotal(), "total Oktober penuh");
+                Uji.sama(80_000L, riwayat.get(1).totalSampaiHariKe(18, null), "Oktober s/d hari ke-18");
+                Uji.sama(20_000L, riwayat.get(1).totalSampaiHariKe(3, null), "batas hari inklusif");
+                Uji.sama(0L, riwayat.get(1).totalSampaiHariKe(2, null), "sebelum transaksi pertama");
+                Uji.sama(110_000L, riwayat.get(1).totalSampaiHariKe(99, null), "n melebihi periode dibatasi");
+                Uji.sama(50_000L, riwayat.get(1).getPerKategori().get("Makan"), "per kategori seluruh periode");
+                Uji.sama(Math.round(40_000 / 18.0), riwayat.get(0).rataRataHarian(18), "rata-rata harian dibulatkan");
+                Uji.sama(LocalDate.of(2026, 10, 1), s.getPeriodeSebelumnya().getMulai(), "periode sebelumnya");
+
+                List<PerbandinganKategori> banding = s.getPerbandinganKategori();
+                Uji.sama(5, banding.size(), "satu baris per kategori");
+                PerbandinganKategori makan = banding.get(0);
+                Uji.sama("Makan", makan.kategori(), "urutan kategori tetap");
+                Uji.sama(25_000L, makan.ini(), "makan periode ini");
+                Uji.sama(20_000L, makan.lalu(), "makan periode lalu s/d hari ke-18 (bakso tgl 25 tidak ikut)");
+                Uji.sama("Naik 25%", makan.keterangan(), "keterangan naik");
+                Uji.sama("Baru", banding.get(1).keterangan(), "jajan baru muncul");
+                Uji.sama("Turun 100%", banding.get(3).keterangan(), "hiburan turun");
+                Uji.sama("-", banding.get(2).keterangan(), "transportasi nol di keduanya");
+                Uji.sama("Sama", new PerbandinganKategori("X", 10_000, 10_000).keterangan(), "tidak berubah");
+                Uji.benar(new PerbandinganKategori("X", 1, 0).perubahan() == null, "pembanding nol: perubahan null");
             } finally {
                 Uji.hapusFolder(f);
             }
