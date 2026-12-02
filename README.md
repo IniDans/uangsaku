@@ -55,7 +55,7 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 | Pengeluaran Tetap | Tambah/ubah/hapus biaya rutin. Opsi "kos ditanggung orang tua". |
 | Target Tabungan | Atur target dengan batas maksimal yang ditampilkan beserta rumusnya. |
 | Anggaran | Rincian perhitungan langkah demi langkah, tabel tier yang sudah dikali faktor kota, saran hemat. |
-| Transaksi Harian | Catat, ubah, dan hapus pengeluaran harian (pilih baris di tabel untuk mengubah). Konfirmasi bila melebihi sisa anggaran. |
+| Transaksi Harian | Catat, ubah, dan hapus pengeluaran harian (pilih baris di tabel untuk mengubah). Konfirmasi bila melebihi sisa anggaran. Riwayat bisa disaring per kategori, rentang tanggal, dan kata kunci, lengkap dengan total hasil saringan. |
 | Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); tambah, ubah, dan hapus data tempat. |
 | Riwayat Peringatan | Semua peringatan beserta jumlah per jenis. |
 | Pengaturan | Profil dan kota rantau, persentase makan/hiburan, batas tier, ambang peringatan, data kota dan faktor. |
@@ -208,10 +208,10 @@ Setelah itu pilih kota tersebut di **Profil** dan tambahkan tempat hiburannya di
 
 Tes ditulis tanpa JUnit (`src/test/java`) agar tidak butuh library. Tanggal "hari ini" dipatok ke 18 November 2026 lewat `Clock`, dan setiap kasus memakai folder sementara.
 
-- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
+- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
 - `RepositoryTest`: salin seed, simpan lalu muat ulang (round-trip), baris CSV rusak dilewati, `config.properties` rusak kembali ke default.
 
-Hasil terakhir: **24 kasus, 165 assertion lulus, 0 gagal**.
+Hasil terakhir: **261 assertion lulus, 0 gagal**.
 
 ### Pemeriksaan GUI yang sudah dilakukan
 
@@ -222,6 +222,7 @@ Hasil terakhir: **24 kasus, 165 assertion lulus, 0 gagal**.
 ### Checklist manual yang disarankan sebelum demo
 
 - [ ] Tambah transaksi melebihi sisa anggaran: muncul konfirmasi; jika dibatalkan, tidak tercatat.
+- [ ] Ketik kata kunci atau isi rentang tanggal di atas riwayat transaksi: tabel tersaring dan total di bawahnya berubah.
 - [ ] Pilih transaksi di tabel, ubah nominalnya, klik **Simpan perubahan**: saldo bergeser sebesar selisih.
 - [ ] Hapus transaksi: saldo kembali.
 - [ ] Centang "kos ditanggung orang tua": dana tersedia naik sebesar biaya kos.

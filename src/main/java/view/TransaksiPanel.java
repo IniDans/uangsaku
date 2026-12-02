@@ -1,6 +1,9 @@
 package view;
 
 import java.awt.BorderLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +14,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import model.Kiriman;
 import model.PengeluaranHarian;
@@ -34,6 +39,13 @@ public class TransaksiPanel extends BasePanel {
     private final DefaultTableModel model = Tema.modelTabel("Tanggal", "Kategori", "Keterangan", "Nominal", "Periode");
     private final JTable tabel = Tema.tabel(model, 3);
     private final List<Transaksi> tampil = new ArrayList<>();
+
+    private static final String SEMUA_KATEGORI = "Semua kategori";
+    private final JTextField saringKunci = Tema.kolomPetunjuk("Cari keterangan atau kategori", 12);
+    private final JComboBox<String> saringKategori = new JComboBox<>(kategoriSaring());
+    private final JTextField saringDari = Tema.kolomPetunjuk("dd/MM/yyyy", 8);
+    private final JTextField saringSampai = Tema.kolomPetunjuk("dd/MM/yyyy", 8);
+    private final JLabel hasilSaring = new JLabel(" ");
 
     public TransaksiPanel(SistemKeuangan sistem, Runnable penyegar) {
         super(sistem, penyegar, "Transaksi Harian",
@@ -90,13 +102,152 @@ public class TransaksiPanel extends BasePanel {
         JPanel bawah = new JPanel(new BorderLayout(16, 0));
         bawah.setOpaque(false);
         bawah.add(Tema.lebarTetap(penahan, 360), BorderLayout.WEST);
-        bawah.add(bagian("Riwayat transaksi (terbaru di atas)", Tema.gulir(tabel)), BorderLayout.CENTER);
+        JPanel riwayat = new JPanel(new BorderLayout(0, 12));
+        riwayat.setOpaque(false);
+        riwayat.add(barSaring(), BorderLayout.NORTH);
+        riwayat.add(Tema.gulir(tabel), BorderLayout.CENTER);
+        hasilSaring.setFont(Tema.FONT_LABEL);
+        riwayat.add(hasilSaring, BorderLayout.SOUTH);
+        bawah.add(bagian("Riwayat transaksi (terbaru di atas)", riwayat), BorderLayout.CENTER);
 
         JPanel isi = new JPanel(new BorderLayout(0, 16));
         isi.setOpaque(false);
         isi.add(ringkasan, BorderLayout.NORTH);
         isi.add(bawah, BorderLayout.CENTER);
         getIsi().add(isi, BorderLayout.CENTER);
+    }
+
+    private static String[] kategoriSaring() {
+        List<String> daftar = new ArrayList<>();
+        daftar.add(SEMUA_KATEGORI);
+        daftar.addAll(PengeluaranHarian.DAFTAR_KATEGORI);
+        return daftar.toArray(new String[0]);
+    }
+
+    /** Kata kunci + kategori di baris pertama, rentang tanggal di baris kedua. Tabel tersaring saat mengetik. */
+    private JPanel barSaring() {
+        JPanel baris1 = new JPanel(new BorderLayout(8, 0));
+        baris1.setOpaque(false);
+        baris1.add(saringKunci, BorderLayout.CENTER);
+        baris1.add(Tema.lebarTetap(saringKategori, 160), BorderLayout.EAST);
+
+        JButton periode = Tema.tombolSekunder("Periode aktif");
+        periode.setToolTipText("Tampilkan transaksi sejak kiriman aktif diterima");
+        periode.addActionListener(e -> {
+            Kiriman aktif = sistem.getMahasiswa().getKirimanAktif();
+            if (aktif == null) {
+                tampilkanError("Belum ada kiriman aktif.");
+                return;
+            }
+            saringDari.setText(DateHelper.formatInput(aktif.getTanggalTerima()));
+            saringSampai.setText("");
+        });
+        JButton reset = Tema.tombolSekunder("Reset");
+        reset.addActionListener(e -> {
+            saringKunci.setText("");
+            saringDari.setText("");
+            saringSampai.setText("");
+            saringKategori.setSelectedIndex(0);
+        });
+
+        JPanel baris2 = new JPanel(new GridBagLayout());
+        baris2.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = 0;
+        c.insets = new Insets(0, 0, 0, 8);
+        c.fill = GridBagConstraints.HORIZONTAL;
+        baris2.add(Tema.keterangan("Dari"), c);
+        baris2.add(saringDari, c);
+        baris2.add(Tema.keterangan("s/d"), c);
+        baris2.add(saringSampai, c);
+        c.weightx = 1;
+        baris2.add(new JLabel(), c);
+        c.weightx = 0;
+        baris2.add(periode, c);
+        c.insets = new Insets(0, 0, 0, 0);
+        baris2.add(reset, c);
+
+        DocumentListener ubah = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                terapkanSaring();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                terapkanSaring();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                terapkanSaring();
+            }
+        };
+        saringKunci.getDocument().addDocumentListener(ubah);
+        saringDari.getDocument().addDocumentListener(ubah);
+        saringSampai.getDocument().addDocumentListener(ubah);
+        saringKategori.addActionListener(e -> terapkanSaring());
+
+        JPanel bar = new JPanel(new BorderLayout(0, 8));
+        bar.setOpaque(false);
+        bar.add(baris1, BorderLayout.NORTH);
+        bar.add(baris2, BorderLayout.SOUTH);
+        return bar;
+    }
+
+    /** Tanggal saringan boleh kosong; null jika kosong. */
+    private static LocalDate tanggalSaring(JTextField kolom, String nama) {
+        return kolom.getText().isBlank() ? null : DateHelper.parseInput(kolom.getText(), nama);
+    }
+
+    private void terapkanSaring() {
+        String kategori = saringKategori.getSelectedIndex() <= 0 ? null : (String) saringKategori.getSelectedItem();
+        String galat = null;
+        LocalDate dari = null;
+        LocalDate sampai = null;
+        try {
+            dari = tanggalSaring(saringDari, "Tanggal awal");
+        } catch (IllegalArgumentException e) {
+            galat = "Tanggal awal belum valid (dd/MM/yyyy).";
+        }
+        try {
+            sampai = tanggalSaring(saringSampai, "Tanggal akhir");
+        } catch (IllegalArgumentException e) {
+            galat = galat == null ? "Tanggal akhir belum valid (dd/MM/yyyy)." : "Rentang tanggal belum valid (dd/MM/yyyy).";
+        }
+        List<Transaksi> hasil;
+        try {
+            hasil = sistem.saringTransaksi(kategori, dari, sampai, saringKunci.getText());
+        } catch (IllegalArgumentException e) {
+            galat = e.getMessage();
+            hasil = sistem.saringTransaksi(kategori, null, null, saringKunci.getText());
+        }
+
+        Kiriman aktif = sistem.getMahasiswa().getKirimanAktif();
+        tampil.clear();
+        tampil.addAll(hasil);
+        model.setRowCount(0);
+        for (Transaksi t : tampil) {
+            boolean periodeIni = aktif != null && aktif.isDalamPeriode(t.getTanggal());
+            model.addRow(new Object[] {
+                DateHelper.formatIndonesia(t.getTanggal()), t.getKategori(), t.getKeterangan(),
+                RupiahFormatter.format(t.getNominal()), periodeIni ? "Aktif" : "Lalu"
+            });
+        }
+
+        int semua = sistem.getDaftarTransaksi().size();
+        String total = "total " + RupiahFormatter.format(SistemKeuangan.totalNominal(tampil));
+        if (galat != null) {
+            hasilSaring.setText(galat);
+            hasilSaring.setForeground(Tema.BAHAYA);
+        } else if (tampil.isEmpty() && semua > 0) {
+            hasilSaring.setText("Tidak ada transaksi yang cocok dengan saringan.");
+            hasilSaring.setForeground(Tema.TEKS_SEKUNDER);
+        } else {
+            hasilSaring.setText((tampil.size() == semua ? semua + " transaksi" : tampil.size() + " dari " + semua
+                    + " transaksi") + " \u00b7 " + total);
+            hasilSaring.setForeground(Tema.TEKS);
+        }
     }
 
     private static JLabel angka() {
@@ -177,17 +328,7 @@ public class TransaksiPanel extends BasePanel {
 
     @Override
     public void muatUlang() {
-        Kiriman aktif = sistem.getMahasiswa().getKirimanAktif();
-        tampil.clear();
-        tampil.addAll(sistem.getDaftarTransaksi());
-        model.setRowCount(0);
-        for (Transaksi t : tampil) {
-            boolean periodeIni = aktif != null && aktif.isDalamPeriode(t.getTanggal());
-            model.addRow(new Object[] {
-                DateHelper.formatIndonesia(t.getTanggal()), t.getKategori(), t.getKeterangan(),
-                RupiahFormatter.format(t.getNominal()), periodeIni ? "Aktif" : "Lalu"
-            });
-        }
+        terapkanSaring();
         long sisa = sistem.getSisaAnggaran();
         long hariIni = sistem.getTotalTransaksiPadaTanggal(sistem.hariIni());
         long budgetHarian = sistem.getAnggaran().getBudgetHarian();

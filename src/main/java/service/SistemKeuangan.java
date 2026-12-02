@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import model.Anggaran;
@@ -580,6 +581,37 @@ public class SistemKeuangan {
         daftarTransaksi.remove(target);
         dompet.tambahSaldo(target.getNominal()); // saldo dikembalikan
         setelahPerubahan(null);
+    }
+
+    /**
+     * Pencarian riwayat transaksi, terbaru dulu. Parameter null/kosong = tanpa batasan.
+     * Kata kunci dicocokkan (tanpa membedakan huruf besar) ke keterangan dan kategori.
+     */
+    public List<Transaksi> saringTransaksi(String kategori, LocalDate dari, LocalDate sampai, String kataKunci) {
+        if (dari != null && sampai != null && dari.isAfter(sampai)) {
+            throw new IllegalArgumentException("Tanggal awal tidak boleh setelah tanggal akhir.");
+        }
+        String kunci = kataKunci == null ? "" : kataKunci.trim().toLowerCase(Locale.ROOT);
+        List<Transaksi> hasil = new ArrayList<>();
+        for (Transaksi t : getDaftarTransaksi()) {
+            boolean cocokKategori = kategori == null || kategori.isBlank() || t.getKategori().equalsIgnoreCase(kategori);
+            boolean cocokTanggal = (dari == null || !t.getTanggal().isBefore(dari))
+                    && (sampai == null || !t.getTanggal().isAfter(sampai));
+            boolean cocokKunci = kunci.isEmpty() || t.getKeterangan().toLowerCase(Locale.ROOT).contains(kunci)
+                    || t.getKategori().toLowerCase(Locale.ROOT).contains(kunci);
+            if (cocokKategori && cocokTanggal && cocokKunci) {
+                hasil.add(t);
+            }
+        }
+        return hasil;
+    }
+
+    public static long totalNominal(List<Transaksi> daftar) {
+        long total = 0;
+        for (Transaksi t : daftar) {
+            total += t.getNominal();
+        }
+        return total;
     }
 
     public List<Transaksi> getTransaksiPeriodeAktif() {

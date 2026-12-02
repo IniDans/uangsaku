@@ -355,6 +355,38 @@ public final class LogikaAnggaranTest {
             }
         });
 
+        Uji.kasus("Saring transaksi: kategori, rentang tanggal, kata kunci", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 2), "Makan", "Nasi padang", 20_000);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 5), "Hiburan", "Nonton bioskop", 45_000);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 9), "Makan", "Bakso", 15_000);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 12), "Transportasi", "Ojek ke kampus", 12_000);
+
+                Uji.sama(4, s.saringTransaksi(null, null, null, null).size(), "tanpa saringan = semua");
+                Uji.sama(4, s.saringTransaksi("", null, null, "  ").size(), "teks kosong = tanpa saringan");
+                List<Transaksi> makan = s.saringTransaksi("makan", null, null, null);
+                Uji.sama(2, makan.size(), "kategori tanpa membedakan huruf besar");
+                Uji.sama("Bakso", makan.get(0).getKeterangan(), "hasil tetap terbaru dulu");
+                Uji.sama(35_000L, SistemKeuangan.totalNominal(makan), "total hasil saringan");
+
+                List<Transaksi> rentang = s.saringTransaksi(null, LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 9), null);
+                Uji.sama(2, rentang.size(), "rentang tanggal inklusif di kedua ujung");
+                Uji.sama(1, s.saringTransaksi(null, LocalDate.of(2026, 11, 10), null, null).size(), "hanya batas awal");
+                Uji.sama(1, s.saringTransaksi(null, null, LocalDate.of(2026, 11, 2), null).size(), "hanya batas akhir");
+
+                Uji.sama(1, s.saringTransaksi(null, null, null, "BIOSKOP").size(), "kata kunci keterangan");
+                Uji.sama(1, s.saringTransaksi(null, null, null, "transport").size(), "kata kunci kategori");
+                Uji.sama(0, s.saringTransaksi("Hiburan", null, null, "bakso").size(), "saringan digabung (AND)");
+                Uji.sama(0L, SistemKeuangan.totalNominal(new ArrayList<>()), "total daftar kosong");
+                Uji.ditolak(() -> s.saringTransaksi(null, LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 5), null),
+                        "tidak boleh setelah", "rentang terbalik ditolak");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
         Uji.kasus("Periode 1 hari: budget harian = dana tersedia", () -> {
             Path f = Uji.folderSementara();
             try {

@@ -27,6 +27,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -250,6 +251,27 @@ public final class Tema {
         label.setFont(FONT_KECIL);
         label.setForeground(TEKS_SEKUNDER);
         return label;
+    }
+
+    /** Kolom teks yang menampilkan petunjuk pudar selama masih kosong. */
+    public static JTextField kolomPetunjuk(String petunjuk, int kolom) {
+        return new JTextField(kolom) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (getText().isEmpty()) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    halus(g2);
+                    g2.setFont(getFont());
+                    g2.setColor(TEKS_PUDAR);
+                    Insets in = getInsets();
+                    FontMetrics fm = g2.getFontMetrics();
+                    int y = in.top + (getHeight() - in.top - in.bottom - fm.getHeight()) / 2 + fm.getAscent();
+                    g2.drawString(petunjuk, in.left, y);
+                    g2.dispose();
+                }
+            }
+        };
     }
 
     // ------------------------------------------------------------- tombol
