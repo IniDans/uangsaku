@@ -6,6 +6,7 @@ import java.time.DateTimeException;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import service.SistemKeuangan;
@@ -25,20 +26,26 @@ public abstract class BasePanel extends JPanel {
     protected final SistemKeuangan sistem;
     private final Runnable penyegar;
     private final JPanel isi = new JPanel();
+    private final JLabel labelJudul;
+    private final JLabel labelDeskripsi;
 
     protected BasePanel(SistemKeuangan sistem, Runnable penyegar, String judul, String deskripsi) {
         super(new BorderLayout());
         this.sistem = sistem;
         this.penyegar = penyegar;
         setBackground(Tema.LATAR);
-        setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        setBorder(BorderFactory.createEmptyBorder(26, 32, 26, 32));
 
         JPanel kepala = new JPanel();
         kepala.setOpaque(false);
         kepala.setLayout(new BoxLayout(kepala, BoxLayout.Y_AXIS));
-        kepala.add(Tema.judul(judul));
-        kepala.add(Tema.keterangan(deskripsi));
-        kepala.setBorder(BorderFactory.createEmptyBorder(0, 0, 16, 0));
+        labelJudul = Tema.judul(judul);
+        labelDeskripsi = Tema.keterangan(deskripsi);
+        labelDeskripsi.setFont(Tema.FONT_BIASA);
+        labelDeskripsi.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        kepala.add(labelJudul);
+        kepala.add(labelDeskripsi);
+        kepala.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
         add(kepala, BorderLayout.NORTH);
 
         isi.setOpaque(false);
@@ -49,6 +56,14 @@ public abstract class BasePanel extends JPanel {
     /** Area konten di bawah judul (BorderLayout). */
     protected JPanel getIsi() {
         return isi;
+    }
+
+    protected void setJudul(String judul) {
+        labelJudul.setText(judul);
+    }
+
+    protected void setDeskripsi(String deskripsi) {
+        labelDeskripsi.setText(deskripsi);
     }
 
     /** Membaca ulang data dari SistemKeuangan ke komponen. Dipanggil setiap data berubah. */
@@ -78,8 +93,9 @@ public abstract class BasePanel extends JPanel {
         JOptionPane.showMessageDialog(this, pesan, "Input tidak valid", JOptionPane.ERROR_MESSAGE);
     }
 
+    /** Konfirmasi keberhasilan: notifikasi singkat yang hilang sendiri, tidak perlu ditutup. */
     protected void info(String pesan) {
-        JOptionPane.showMessageDialog(this, pesan, "Berhasil", JOptionPane.INFORMATION_MESSAGE);
+        Toast.tampil(this, pesan);
     }
 
     protected boolean konfirmasi(String pesan, String judul) {
@@ -90,7 +106,7 @@ public abstract class BasePanel extends JPanel {
     /** Kartu berjudul untuk mengelompokkan isi halaman. */
     protected static JPanel bagian(String judul, Component konten) {
         JPanel kartu = Tema.kartu();
-        kartu.setLayout(new BorderLayout(0, 10));
+        kartu.setLayout(new BorderLayout(0, 14));
         kartu.add(Tema.subjudul(judul), BorderLayout.NORTH);
         kartu.add(konten, BorderLayout.CENTER);
         return kartu;

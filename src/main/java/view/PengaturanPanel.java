@@ -105,6 +105,7 @@ public class PengaturanPanel extends BasePanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(Tema.LATAR);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         getIsi().add(scroll, BorderLayout.CENTER);
     }
 
@@ -229,5 +230,6 @@ public class PengaturanPanel extends BasePanel {
                 String.format(ID, "%.2f", sistem.hitungFaktor(k))
             });
         }
+        Tema.pasLebarKolom(tabelKota, 0);
     }
 }

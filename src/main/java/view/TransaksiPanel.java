@@ -26,7 +26,11 @@ public class TransaksiPanel extends BasePanel {
     private final JComboBox<String> pilihKategori = new JComboBox<>(PengeluaranHarian.DAFTAR_KATEGORI.toArray(new String[0]));
     private final JTextField inputKeterangan = new JTextField(16);
     private final JTextField inputNominal = new JTextField(12);
-    private final JLabel ringkasan = new JLabel();
+    private final JLabel nilaiSaldo = angka();
+    private final JLabel nilaiSisa = angka();
+    private final JLabel nilaiHarian = angka();
+    private final JLabel nilaiHariIni = angka();
+    private final JLabel nilaiHiburan = angka();
     private final DefaultTableModel model = Tema.modelTabel("Tanggal", "Kategori", "Keterangan", "Nominal", "Periode");
     private final JTable tabel = Tema.tabel(model, 3);
     private final List<Transaksi> tampil = new ArrayList<>();
@@ -48,18 +52,47 @@ public class TransaksiPanel extends BasePanel {
         form.tombol(tambah, hapus);
         inputTanggal.setText(DateHelper.formatInput(sistem.hariIni()));
 
-        ringkasan.setFont(Tema.FONT_BIASA);
-        ringkasan.setBorder(BorderFactory.createEmptyBorder(4, 2, 0, 0));
-        JPanel kiri = new JPanel(new BorderLayout(0, 12));
-        kiri.setOpaque(false);
-        kiri.add(bagian("Transaksi baru", form), BorderLayout.NORTH);
-        kiri.add(bagian("Ringkasan", ringkasan), BorderLayout.CENTER);
+        // Ringkasan sebagai satu baris angka di atas, supaya form dan tabel mendapat tinggi penuh.
+        PanelBulat ringkasan = new PanelBulat(new java.awt.GridLayout(1, 5, 20, 0));
+        ringkasan.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
+        ringkasan.add(stat("Saldo dompet", nilaiSaldo));
+        ringkasan.add(stat("Sisa anggaran", nilaiSisa));
+        ringkasan.add(stat("Budget harian", nilaiHarian));
+        ringkasan.add(stat("Terpakai hari ini", nilaiHariIni));
+        ringkasan.add(stat("Sisa budget hiburan", nilaiHiburan));
+
         JPanel penahan = new JPanel(new BorderLayout());
         penahan.setOpaque(false);
-        penahan.add(kiri, BorderLayout.NORTH);
+        penahan.add(bagian("Transaksi baru", form), BorderLayout.NORTH);
+        Tema.kolomBadge(tabel, 4);
 
-        getIsi().add(penahan, BorderLayout.WEST);
-        getIsi().add(bagian("Riwayat transaksi (terbaru di atas)", Tema.gulir(tabel)), BorderLayout.CENTER);
+        JPanel bawah = new JPanel(new BorderLayout(16, 0));
+        bawah.setOpaque(false);
+        bawah.add(Tema.lebarTetap(penahan, 360), BorderLayout.WEST);
+        bawah.add(bagian("Riwayat transaksi (terbaru di atas)", Tema.gulir(tabel)), BorderLayout.CENTER);
+
+        JPanel isi = new JPanel(new BorderLayout(0, 16));
+        isi.setOpaque(false);
+        isi.add(ringkasan, BorderLayout.NORTH);
+        isi.add(bawah, BorderLayout.CENTER);
+        getIsi().add(isi, BorderLayout.CENTER);
+    }
+
+    private static JLabel angka() {
+        JLabel l = new JLabel("-");
+        l.setFont(Tema.tebal(16f));
+        l.setForeground(Tema.TEKS);
+        return l;
+    }
+
+    private static JPanel stat(String judul, JLabel nilai) {
+        JPanel p = new JPanel(new BorderLayout(0, 4));
+        p.setOpaque(false);
+        JLabel j = Tema.keterangan(judul);
+        j.setFont(Tema.FONT_LABEL);
+        p.add(j, BorderLayout.NORTH);
+        p.add(nilai, BorderLayout.CENTER);
+        return p;
     }
 
     private void tambahTransaksi() {
@@ -118,15 +151,13 @@ public class TransaksiPanel extends BasePanel {
         long sisa = sistem.getSisaAnggaran();
         long hariIni = sistem.getTotalTransaksiPadaTanggal(sistem.hariIni());
         long budgetHarian = sistem.getAnggaran().getBudgetHarian();
-        ringkasan.setText("<html><table cellpadding='2'>"
-                + "<tr><td>Saldo dompet</td><td align='right'><b>" + RupiahFormatter.format(sistem.getSaldo()) + "</b></td></tr>"
-                + "<tr><td>Sisa anggaran</td><td align='right' style='color:" + (sisa < 0 ? "#b91c1c" : "#0f172a") + "'><b>"
-                + RupiahFormatter.format(sisa) + "</b></td></tr>"
-                + "<tr><td>Budget harian</td><td align='right'>" + RupiahFormatter.format(budgetHarian) + "</td></tr>"
-                + "<tr><td>Terpakai hari ini</td><td align='right' style='color:"
-                + (hariIni > budgetHarian ? "#b91c1c" : "#0f172a") + "'>" + RupiahFormatter.format(hariIni) + "</td></tr>"
-                + "<tr><td>Sisa budget hiburan</td><td align='right'>"
-                + RupiahFormatter.format(sistem.getSisaBudgetHiburan()) + "</td></tr>"
-                + "</table></html>");
+        nilaiSaldo.setText(RupiahFormatter.format(sistem.getSaldo()));
+        nilaiSisa.setText(RupiahFormatter.format(sisa));
+        nilaiSisa.setForeground(sisa < 0 ? Tema.BAHAYA : Tema.TEKS);
+        nilaiHarian.setText(RupiahFormatter.format(budgetHarian));
+        nilaiHariIni.setText(RupiahFormatter.format(hariIni));
+        nilaiHariIni.setForeground(hariIni > budgetHarian ? Tema.BAHAYA : Tema.TEKS);
+        nilaiHiburan.setText(RupiahFormatter.format(sistem.getSisaBudgetHiburan()));
+        Tema.pasLebarKolom(tabel, 2);
     }
 }

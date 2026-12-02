@@ -23,7 +23,7 @@ public class PengeluaranPanel extends BasePanel {
     private final JTextField inputNama = new JTextField(16);
     private final JComboBox<String> pilihKategori = new JComboBox<>();
     private final JTextField inputNominal = new JTextField(12);
-    private final JLabel labelTotal = Tema.subjudul(" ");
+    private final DaftarNilai labelTotal = new DaftarNilai();
     private final DefaultTableModel model = Tema.modelTabel("Nama", "Kategori", "Nominal", "Dihitung ke anggaran");
     private final JTable tabel = Tema.tabel(model, 2, 3);
     private final List<PengeluaranTetap> tampil = new ArrayList<>();
@@ -34,7 +34,12 @@ public class PengeluaranPanel extends BasePanel {
                 "Biaya rutin tiap periode. Mengurangi dana tersedia, tetapi tidak memotong saldo dompet.");
 
         cekKos.setOpaque(false);
-        cekKos.setFont(Tema.FONT_BIASA);
+        cekKos.setFont(Tema.FONT_LABEL.deriveFont(13f));
+        cekKos.setForeground(Tema.TEKS);
+        cekKos.setIconTextGap(10);
+        cekKos.setFocusPainted(false);
+        cekKos.setRolloverEnabled(true);
+        cekKos.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         cekKos.addActionListener(e -> {
             if (!sedangMemuat) {
                 boolean nilai = cekKos.isSelected();
@@ -83,13 +88,15 @@ public class PengeluaranPanel extends BasePanel {
                 .tambah("Nominal (Rp)", inputNominal);
         form.tombol(tambah, ubah, hapus, bersih);
 
-        JPanel kiri = new JPanel(new BorderLayout(0, 12));
+        JPanel kiri = new JPanel(new BorderLayout(0, 16));
         kiri.setOpaque(false);
+        kiri.setPreferredSize(new java.awt.Dimension(380, 10));
         JPanel kos = Tema.kartu();
         kos.setLayout(new BorderLayout(0, 4));
         kos.add(cekKos, BorderLayout.NORTH);
-        kos.add(Tema.keterangan("<html>Jika dicentang, pengeluaran kategori Kos<br>dihitung Rp0.</html>"),
-                BorderLayout.CENTER);
+        JLabel ketKos = Tema.keterangan("Jika dicentang, pengeluaran kategori Kos dihitung Rp0.");
+        ketKos.setBorder(BorderFactory.createEmptyBorder(0, 32, 0, 0));
+        kos.add(ketKos, BorderLayout.CENTER);
         kiri.add(kos, BorderLayout.NORTH);
         kiri.add(bagian("Form pengeluaran tetap", form), BorderLayout.CENTER);
 
@@ -105,7 +112,7 @@ public class PengeluaranPanel extends BasePanel {
         JPanel kanan = new JPanel(new BorderLayout(0, 8));
         kanan.setOpaque(false);
         kanan.add(Tema.gulir(tabel), BorderLayout.CENTER);
-        labelTotal.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        labelTotal.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
         kanan.add(labelTotal, BorderLayout.SOUTH);
 
         getIsi().add(kiri, BorderLayout.WEST);
@@ -156,7 +163,10 @@ public class PengeluaranPanel extends BasePanel {
                     RupiahFormatter.format(dihitung) + (dihitung != p.getNominal() ? " (ditanggung)" : "")
                 });
             }
-            labelTotal.setText("Total dihitung: " + RupiahFormatter.format(sistem.getTotalPengeluaranTetap()));
+            Tema.pasLebarKolom(tabel, 0);
+            labelTotal.bersihkan()
+                    .total("Total dihitung", RupiahFormatter.format(sistem.getTotalPengeluaranTetap()), Tema.TEKS)
+                    .selesai();
         } finally {
             sedangMemuat = false;
         }

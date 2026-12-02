@@ -1,11 +1,11 @@
 import java.nio.file.Path;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import repository.FileRepository;
 import service.SistemKeuangan;
 import util.AppConfig;
 import view.DashboardFrame;
+import view.Tema;
 
 /**
  * Titik masuk aplikasi. Jalankan dari folder proyek (run.bat / run.sh)
@@ -17,13 +17,8 @@ public class Main {
         Path folderData = Path.of("data");
         Path folderSeed = folderData.resolve("seed");
 
-        try {
-            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
-        } catch (Exception e) {
-            System.err.println("Tema bawaan tidak bisa dipakai: " + e.getMessage());
-        }
-
         SwingUtilities.invokeLater(() -> {
+            Tema.pasang();
             Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
                 error.printStackTrace();
                 JOptionPane.showMessageDialog(null, "Terjadi kesalahan tak terduga:\n" + error,

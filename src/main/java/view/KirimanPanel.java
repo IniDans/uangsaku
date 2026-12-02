@@ -3,7 +3,6 @@ package view;
 import java.awt.BorderLayout;
 import java.time.LocalDate;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -19,9 +18,10 @@ public class KirimanPanel extends BasePanel {
     private final JTextField inputNominal = new JTextField(14);
     private final JTextField inputTerima = new JTextField(10);
     private final JTextField inputBerikutnya = new JTextField(10);
-    private final JLabel ringkasan = Tema.keterangan(" ");
+    private final DaftarNilai ringkasan = new DaftarNilai();
     private final DefaultTableModel model = Tema.modelTabel(
             "Tanggal terima", "Kiriman berikutnya", "Jumlah hari", "Nominal", "Status");
+    private final JTable tabel = Tema.tabel(model, 2, 3);
 
     public KirimanPanel(SistemKeuangan sistem, Runnable penyegar) {
         super(sistem, penyegar, "Uang Kiriman",
@@ -33,16 +33,16 @@ public class KirimanPanel extends BasePanel {
                 .tambah("Kiriman berikutnya", inputBerikutnya, "Kosongkan = otomatis 1 bulan setelah tanggal terima");
         form.tombol(tombolTambah(), tombolUbah(), tombolBersihkan());
 
-        JPanel kiri = new JPanel(new BorderLayout(0, 10));
+        JPanel kiri = new JPanel(new BorderLayout(0, 16));
         kiri.setOpaque(false);
         kiri.add(bagian("Input kiriman", form), BorderLayout.NORTH);
-        kiri.add(ringkasan, BorderLayout.CENTER);
+        kiri.add(bagian("Ringkasan", ringkasan), BorderLayout.CENTER);
         JPanel penahan = new JPanel(new BorderLayout());
         penahan.setOpaque(false);
         penahan.add(kiri, BorderLayout.NORTH);
 
-        JTable tabel = Tema.tabel(model, 2, 3);
-        getIsi().add(penahan, BorderLayout.WEST);
+        Tema.kolomBadge(tabel, 4);
+        getIsi().add(Tema.lebarTetap(penahan, 360), BorderLayout.WEST);
         getIsi().add(bagian("Riwayat kiriman", Tema.gulir(tabel)), BorderLayout.CENTER);
     }
 
@@ -121,12 +121,15 @@ public class KirimanPanel extends BasePanel {
         if (inputTerima.getText().isBlank()) {
             isiForm(aktif);
         }
+        Tema.pasLebarKolom(tabel, -1);
+        ringkasan.bersihkan();
         if (aktif == null) {
-            ringkasan.setText("Belum ada kiriman.");
+            ringkasan.catatan("Belum ada kiriman.");
         } else {
-            ringkasan.setText("<html>Kiriman aktif: <b>" + RupiahFormatter.format(aktif.getNominal()) + "</b><br>"
-                    + "Total semua kiriman: " + RupiahFormatter.format(sistem.getTotalKiriman()) + "<br>"
-                    + "Saldo dompet: " + RupiahFormatter.format(sistem.getSaldo()) + "</html>");
+            ringkasan.baris("Kiriman aktif", RupiahFormatter.format(aktif.getNominal()))
+                    .baris("Total semua kiriman", RupiahFormatter.format(sistem.getTotalKiriman()))
+                    .total("Saldo dompet", RupiahFormatter.format(sistem.getSaldo()), Tema.TEKS);
         }
+        ringkasan.selesai();
     }
 }

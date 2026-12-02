@@ -1,13 +1,16 @@
 package view;
 
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
@@ -20,7 +23,11 @@ import util.RupiahFormatter;
 /** Rekomendasi hiburan sesuai kota rantau dan sisa budget hiburan, plus pengelolaan data tempat. */
 public class HiburanPanel extends BasePanel {
 
-    private final JLabel infoBudget = new JLabel();
+    private final JLabel nilaiKota = nilai();
+    private final JLabel nilaiSisa = nilai();
+    private final JLabel nilaiTier = nilai();
+    private final JLabel infoStatus = Tema.keterangan(" ");
+    private final JTable tabelRekomendasi;
     private final DefaultTableModel modelRekomendasi = Tema.modelTabel("Tempat", "Lokasi", "Estimasi biaya", "Tier");
     private final DefaultTableModel modelSemua = Tema.modelTabel("Tempat", "Lokasi", "Kota", "Estimasi biaya", "Tier");
     private final JTable tabelSemua = Tema.tabel(modelSemua, 3);
@@ -36,12 +43,26 @@ public class HiburanPanel extends BasePanel {
     public HiburanPanel(SistemKeuangan sistem, Runnable penyegar) {
         super(sistem, penyegar, "Rekomendasi Hiburan",
                 "Tempat di kota rantau yang biaya minimumnya masih terjangkau sisa budget hiburan. Biaya = estimasi dummy.");
-        infoBudget.setFont(Tema.FONT_BIASA);
+        tabelRekomendasi = Tema.tabel(modelRekomendasi, 2);
+        Tema.kolomBadge(tabelRekomendasi, 3);
+        Tema.kolomBadge(tabelSemua, 4);
 
-        JPanel rekomendasi = new JPanel(new BorderLayout(0, 8));
+        JPanel angka = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        angka.setOpaque(false);
+        angka.add(stat("Kota", nilaiKota));
+        angka.add(stat("Sisa budget hiburan", nilaiSisa));
+        angka.add(stat("Tier anggaran", nilaiTier));
+        JPanel kepala = new JPanel(new BorderLayout(0, 6));
+        kepala.setOpaque(false);
+        kepala.add(angka, BorderLayout.NORTH);
+        kepala.add(infoStatus, BorderLayout.CENTER);
+
+        JPanel rekomendasi = new JPanel(new BorderLayout(0, 12));
         rekomendasi.setOpaque(false);
-        rekomendasi.add(infoBudget, BorderLayout.NORTH);
-        rekomendasi.add(Tema.gulir(Tema.tabel(modelRekomendasi, 2)), BorderLayout.CENTER);
+        rekomendasi.add(kepala, BorderLayout.NORTH);
+        JScrollPane gulirRekomendasi = Tema.gulir(tabelRekomendasi);
+        gulirRekomendasi.setPreferredSize(new Dimension(400, 36 + 6 * 36 + 2));
+        rekomendasi.add(gulirRekomendasi, BorderLayout.CENTER);
 
         JButton tambah = Tema.tombolPrimer("Tambah tempat");
         tambah.addActionListener(e -> {
@@ -75,16 +96,46 @@ public class HiburanPanel extends BasePanel {
                 .tambah("Tier", pilihTier);
         form.tombol(tambah, hapus);
 
-        JPanel kelola = new JPanel(new BorderLayout(16, 0));
+        JPanel kelola = new JPanel(new BorderLayout(20, 0));
         kelola.setOpaque(false);
-        kelola.add(form, BorderLayout.WEST);
-        kelola.add(Tema.gulir(tabelSemua), BorderLayout.CENTER);
+        kelola.add(Tema.lebarTetap(form, 280), BorderLayout.WEST);
+        JScrollPane gulirSemua = Tema.gulir(tabelSemua);
+        gulirSemua.setPreferredSize(new Dimension(400, 300));
+        kelola.add(gulirSemua, BorderLayout.CENTER);
 
-        JPanel grid = new JPanel(new GridLayout(2, 1, 0, 16));
-        grid.setOpaque(false);
-        grid.add(bagian("Rekomendasi untuk Anda", rekomendasi));
-        grid.add(bagian("Data tempat hiburan (semua kota)", kelola));
-        getIsi().add(grid, BorderLayout.CENTER);
+        // Dua bagian bertumpuk dengan tinggi alami; halaman menggulir bila jendela pendek,
+        // sehingga form tidak terpotong.
+        DashboardPanel.PanelLebar tumpuk = new DashboardPanel.PanelLebar();
+        tumpuk.setOpaque(false);
+        JPanel atas = bagian("Rekomendasi untuk Anda", rekomendasi);
+        JPanel bawah = bagian("Data tempat hiburan (semua kota)", kelola);
+        atas.setAlignmentX(LEFT_ALIGNMENT);
+        bawah.setAlignmentX(LEFT_ALIGNMENT);
+        tumpuk.add(atas);
+        tumpuk.add(Box.createVerticalStrut(16));
+        tumpuk.add(bawah);
+        JScrollPane gulir = new JScrollPane(tumpuk);
+        gulir.setBorder(BorderFactory.createEmptyBorder());
+        gulir.getViewport().setBackground(Tema.LATAR);
+        gulir.getVerticalScrollBar().setUnitIncrement(16);
+        gulir.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        getIsi().add(gulir, BorderLayout.CENTER);
+    }
+
+    private static JLabel nilai() {
+        JLabel l = new JLabel(" ");
+        l.setFont(Tema.tebal(15f));
+        l.setForeground(Tema.TEKS);
+        return l;
+    }
+
+    private static JPanel stat(String judul, JLabel nilai) {
+        JPanel p = new JPanel(new BorderLayout(0, 2));
+        p.setOpaque(false);
+        p.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 36));
+        p.add(Tema.keterangan(judul), BorderLayout.NORTH);
+        p.add(nilai, BorderLayout.CENTER);
+        return p;
     }
 
     private static String biaya(TempatHiburan t) {
@@ -107,10 +158,11 @@ public class HiburanPanel extends BasePanel {
         } else {
             status = rekomendasi.size() + " tempat terjangkau, diurutkan dari yang termurah.";
         }
-        infoBudget.setText("<html>Kota: <b>" + kotaMahasiswa + "</b> &nbsp;•&nbsp; Sisa budget hiburan: <b>"
-                + RupiahFormatter.format(sisaHiburan) + "</b> &nbsp;•&nbsp; Tier anggaran: <b>"
-                + sistem.getTierSaatIni().getNamaTier() + "</b><br><span style='color:#64748b'>" + status
-                + "</span></html>");
+        nilaiKota.setText(kotaMahasiswa);
+        nilaiSisa.setText(RupiahFormatter.format(sisaHiburan));
+        nilaiSisa.setForeground(sisaHiburan <= 0 ? Tema.BAHAYA : Tema.TEKS);
+        nilaiTier.setText(sistem.getTierSaatIni().getNamaTier());
+        infoStatus.setText(status);
         modelRekomendasi.setRowCount(0);
         for (TempatHiburan t : rekomendasi) {
             modelRekomendasi.addRow(new Object[] {t.getNamaTempat(), t.getLokasi(), biaya(t), t.getTier()});
@@ -129,5 +181,7 @@ public class HiburanPanel extends BasePanel {
         for (TempatHiburan t : tampil) {
             modelSemua.addRow(new Object[] {t.getNamaTempat(), t.getLokasi(), t.getKota(), biaya(t), t.getTier()});
         }
+        Tema.pasLebarKolom(tabelRekomendasi, 0);
+        Tema.pasLebarKolom(tabelSemua, 0);
     }
 }
