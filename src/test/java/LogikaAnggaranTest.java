@@ -608,6 +608,32 @@ public final class LogikaAnggaranTest {
             }
         });
 
+        Uji.kasus("Ekspor laporan: CSV aman untuk Excel, HTML ter-escape", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 12), "Makan", "Nasi \"spesial\"", 25_000);
+                s.tambahTransaksi(LocalDate.of(2026, 11, 3), "Jajan", "Es teh <besar> & roti", 8_000);
+                service.RingkasanPeriode p = s.getRiwayatPeriode().get(0);
+                String csv = service.EksporLaporan.csv(p);
+                String[] baris = csv.split("\r\n");
+                Uji.sama("Tanggal;Kategori;Keterangan;Nominal", baris[0], "header CSV");
+                Uji.sama("2026-11-03;Jajan;Es teh <besar> & roti;8000", baris[1], "urut tanggal, nominal polos");
+                Uji.sama("2026-11-12;Makan;\"Nasi \"\"spesial\"\"\";25000", baris[2], "tanda kutip di-escape");
+                Uji.sama(";;Total;33000", baris[baris.length - 1], "baris total");
+                Uji.sama("uangsaku-2026-11-01.csv", service.EksporLaporan.namaFile(p, "csv"), "nama file");
+                String html = service.EksporLaporan.html(p, "Ana & Budi", 123_000L);
+                Uji.benar(html.contains("Ana &amp; Budi"), "nama di-escape");
+                Uji.benar(html.contains("Es teh &lt;besar&gt; &amp; roti"), "keterangan di-escape");
+                Uji.benar(!html.contains("<besar>"), "tidak ada tag mentah dari data");
+                Uji.benar(html.contains("Sisa anggaran"), "sisa anggaran untuk periode berjalan");
+                Uji.benar(!service.EksporLaporan.html(p, "Ana", null).contains("Sisa anggaran"),
+                        "periode selesai tanpa sisa anggaran");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
         Uji.kasus("Periode 1 hari: budget harian = dana tersedia", () -> {
             Path f = Uji.folderSementara();
             try {

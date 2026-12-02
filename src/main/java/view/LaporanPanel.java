@@ -5,14 +5,23 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import model.Kiriman;
+import service.EksporLaporan;
 import service.PerbandinganKategori;
 import service.RingkasanPeriode;
 import util.DateHelper;
@@ -38,6 +47,14 @@ public class LaporanPanel extends BasePanel {
     private final DefaultTableModel modelRiwayat =
             Tema.modelTabel("Periode", "Terpakai", "Status");
     private final JTable tabelRiwayat = Tema.tabel(modelRiwayat, 1);
+    /** Isi tabel riwayat, sejajar dengan barisnya. */
+    private final List<RingkasanPeriode> isiRiwayat = new ArrayList<>();
+    private RingkasanPeriode periodeAktif;
+    private final JButton tombolCsv = Tema.tombolSekunder("Ekspor CSV");
+    private final JButton tombolHtml = Tema.tombolSekunder("Ekspor HTML");
+    private final JLabel ketEkspor = Tema.keterangan(" ");
+    /** Folder terakhir yang dipakai menyimpan, agar dialog berikutnya membuka di sana. */
+    private File folderEkspor;
 
     public LaporanPanel(service.SistemKeuangan sistem, Runnable penyegar) {
         super(sistem, penyegar, "Laporan",
@@ -60,6 +77,26 @@ public class LaporanPanel extends BasePanel {
         banding.add(Tema.gulir(tabelBanding), BorderLayout.CENTER);
 
         Tema.kolomBadge(tabelRiwayat, 2);
+        tabelRiwayat.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tabelRiwayat.getSelectionModel().addListSelectionListener(e -> perbaruiEkspor());
+        tombolCsv.setToolTipText("Daftar transaksi periode ini untuk dibuka di Excel atau Google Sheets");
+        tombolHtml.setToolTipText("Laporan rapi yang bisa dibuka di browser lalu dicetak atau disimpan sebagai PDF");
+        ketEkspor.setToolTipText("Klik baris lain di tabel untuk mengekspor periode berbeda");
+        tombolCsv.addActionListener(e -> ekspor("csv"));
+        tombolHtml.addActionListener(e -> ekspor("html"));
+        JPanel deretEkspor = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        deretEkspor.setOpaque(false);
+        deretEkspor.add(tombolCsv);
+        deretEkspor.add(javax.swing.Box.createHorizontalStrut(8));
+        deretEkspor.add(tombolHtml);
+        JPanel kakiRiwayat = new JPanel(new BorderLayout(0, 8));
+        kakiRiwayat.setOpaque(false);
+        kakiRiwayat.add(ketEkspor, BorderLayout.NORTH);
+        kakiRiwayat.add(deretEkspor, BorderLayout.CENTER);
+        JPanel riwayat = new JPanel(new BorderLayout(0, 12));
+        riwayat.setOpaque(false);
+        riwayat.add(Tema.gulir(tabelRiwayat), BorderLayout.CENTER);
+        riwayat.add(kakiRiwayat, BorderLayout.SOUTH);
 
         // Perbandingan lebih lebar (4 kolom angka + badge), riwayat cukup ringkas.
         JPanel bawah = new JPanel(new GridBagLayout());
@@ -72,7 +109,7 @@ public class LaporanPanel extends BasePanel {
         bawah.add(lebarBobot(bagian("Dibanding periode lalu", banding)), c);
         c.weightx = 0.45;
         c.insets = new Insets(0, 0, 0, 0);
-        bawah.add(lebarBobot(bagian("Riwayat periode kiriman", Tema.gulir(tabelRiwayat))), c);
+        bawah.add(lebarBobot(bagian("Riwayat periode kiriman", riwayat)), c);
 
         JPanel isi = new JPanel(new BorderLayout(0, 16));
         isi.setOpaque(false);
@@ -164,6 +201,10 @@ public class LaporanPanel extends BasePanel {
             ringkasBanding.setText(kalimatTotal(total, hari));
         }
 
+        int dipilih = Math.max(0, tabelRiwayat.getSelectedRow());
+        periodeAktif = ini;
+        isiRiwayat.clear();
+        isiRiwayat.addAll(riwayat);
         modelRiwayat.setRowCount(0);
         for (RingkasanPeriode p : riwayat) {
             boolean berjalan = p == ini;
@@ -177,6 +218,60 @@ public class LaporanPanel extends BasePanel {
         // Badge tidak boleh terpotong; yang menyempit kolom teks pertama.
         kunciLebar(tabelBanding, 3);
         kunciLebar(tabelRiwayat, 2);
+        if (!riwayat.isEmpty()) {
+            int baris = Math.min(dipilih, riwayat.size() - 1);
+            tabelRiwayat.setRowSelectionInterval(baris, baris);
+        }
+        perbaruiEkspor();
+    }
+
+    private RingkasanPeriode periodeTerpilih() {
+        int baris = tabelRiwayat.getSelectedRow();
+        return baris < 0 || baris >= isiRiwayat.size() ? null : isiRiwayat.get(baris);
+    }
+
+    private void perbaruiEkspor() {
+        RingkasanPeriode p = periodeTerpilih();
+        tombolCsv.setEnabled(p != null);
+        tombolHtml.setEnabled(p != null);
+        ketEkspor.setText(p == null ? "Belum ada periode untuk diekspor."
+                : "Periode dipilih: " + rentang(p));
+    }
+
+    private void ekspor(String ekstensi) {
+        RingkasanPeriode p = periodeTerpilih();
+        if (p == null) {
+            return;
+        }
+        JFileChooser pilih = new JFileChooser(folderEkspor);
+        pilih.setDialogTitle(ekstensi.equals("csv") ? "Simpan transaksi sebagai CSV" : "Simpan laporan sebagai HTML");
+        pilih.setFileFilter(ekstensi.equals("csv")
+                ? new FileNameExtensionFilter("File CSV (*.csv)", "csv")
+                : new FileNameExtensionFilter("Halaman web (*.html)", "html"));
+        pilih.setSelectedFile(new File(folderEkspor, EksporLaporan.namaFile(p, ekstensi)));
+        if (pilih.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = pilih.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith("." + ekstensi)) {
+            file = new File(file.getParentFile(), file.getName() + "." + ekstensi);
+        }
+        if (file.exists() && !konfirmasi("File " + file.getName() + " sudah ada. Timpa dengan laporan ini?",
+                "Timpa file")) {
+            return;
+        }
+        String isi = ekstensi.equals("csv")
+                ? "\uFEFF" + EksporLaporan.csv(p) // BOM agar Excel membaca huruf dengan benar
+                : EksporLaporan.html(p, sistem.getMahasiswa().getNamaMahasiswa(),
+                        p == periodeAktif ? sistem.getSisaAnggaran() : null);
+        try {
+            Files.writeString(file.toPath(), isi, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            tampilkanError("Gagal menyimpan " + file.getName() + ": " + e.getMessage());
+            return;
+        }
+        folderEkspor = file.getParentFile();
+        info("Tersimpan: " + file.getName() + " di folder " + folderEkspor.getName() + ".");
     }
 
     private static String kalimatTotal(PerbandinganKategori total, int hari) {

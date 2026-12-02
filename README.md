@@ -55,7 +55,7 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 | Pengeluaran Tetap | Tambah/ubah/hapus biaya rutin. Opsi "kos ditanggung orang tua". |
 | Target Tabungan | Target tabungan bulanan (maksimal kiriman dikurangi pengeluaran tetap) dan **tujuan tabungan** seperti laptop atau mudik: progres terkumpul, tenggat, serta berapa yang perlu disisihkan per bulan dan per hari. Bila kebutuhan semua tujuan melebihi target bulanan, aplikasi menawarkan untuk menaikkannya. |
 | Anggaran | Rincian perhitungan langkah demi langkah, tabel tier yang sudah dikali faktor kota, saran hemat. |
-| Laporan | Pengeluaran per kategori dibanding periode kiriman sebelumnya pada hari ke-N yang sama (misal hari 1–18 vs hari 1–18), plus riwayat total setiap periode. |
+| Laporan | Pengeluaran per kategori dibanding periode kiriman sebelumnya pada hari ke-N yang sama (misal hari 1–18 vs hari 1–18), plus riwayat total setiap periode. Periode yang dipilih bisa **diekspor** ke CSV (untuk Excel/Google Sheets) atau HTML rapi yang siap dicetak dari browser. |
 | Transaksi Harian | Catat, ubah, dan hapus pengeluaran harian (pilih baris di tabel untuk mengubah). **Catat cepat**: preset seperti "Kopi 8rb" mencatat transaksi hari ini sekali klik; simpan isian form sebagai preset baru lewat "+ Preset" (maksimal 8), klik kanan untuk mengisi form atau menghapus. Konfirmasi bila melebihi sisa anggaran. Riwayat bisa disaring per kategori, rentang tanggal, dan kata kunci, lengkap dengan total hasil saringan. |
 | Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); tambah, ubah, dan hapus data tempat. |
 | Utang & Patungan | Catat utang dan piutang dengan teman (tandai lunas, ubah, hapus) dan **bagi tagihan patungan** rata ke beberapa teman sekaligus. Ringkasan total yang harus dibayar, ditagih, dan selisihnya. Hanya catatan, tidak mengubah saldo dompet. |
@@ -213,10 +213,10 @@ Setelah itu pilih kota tersebut di **Profil** dan tambahkan tempat hiburannya di
 
 Tes ditulis tanpa JUnit (`src/test/java`) agar tidak butuh library. Tanggal "hari ini" dipatok ke 18 November 2026 lewat `Clock`, dan setiap kasus memakai folder sementara.
 
-- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), preset catat cepat (kembar, batas 8, catat hari ini, format ringkas "8rb"), tujuan tabungan (kebutuhan per bulan/hari dibulatkan ke atas, lewat tenggat, nama unik), prediksi anggaran habis (rata-rata harian, hari kurang sebelum kiriman, batas aman per hari, sisa minus), utang & patungan (bagi rata dibulatkan ke atas, nama teman ganda, lunas, saldo tidak tersentuh), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
+- `LogikaAnggaranTest`: rumus dana tersedia, budget harian, 70/30, kos ditanggung (polymorphism), target tabungan melebihi batas, transaksi dan saldo, ubah transaksi menyesuaikan saldo sebesar selisih, hapus transaksi mengembalikan saldo, ubah tempat hiburan, saring transaksi (kategori, rentang tanggal, kata kunci, total), preset catat cepat (kembar, batas 8, catat hari ini, format ringkas "8rb"), tujuan tabungan (kebutuhan per bulan/hari dibulatkan ke atas, lewat tenggat, nama unik), prediksi anggaran habis (rata-rata harian, hari kurang sebelum kiriman, batas aman per hari, sisa minus), ekspor laporan (CSV ber-escape kutip, HTML ter-escape), utang & patungan (bagi rata dibulatkan ke atas, nama teman ganda, lunas, saldo tidak tersentuh), riwayat periode dan perbandingan per kategori pada hari ke-N yang sama, transaksi di luar periode, tier dan faktor kota (Malang, Surabaya persen/UMK), peringatan tidak ganda, validasi input.
 - `RepositoryTest`: salin seed, simpan lalu muat ulang (round-trip), baris CSV rusak dilewati, `config.properties` rusak kembali ke default.
 
-Hasil terakhir: **380 assertion lulus, 0 gagal**.
+Hasil terakhir: **390 assertion lulus, 0 gagal**.
 
 ### Pemeriksaan GUI yang sudah dilakukan
 
@@ -235,6 +235,7 @@ Hasil terakhir: **380 assertion lulus, 0 gagal**.
 - [ ] Klik tujuan "Laptop baru" di Target Tabungan, naikkan Terkumpul, simpan: progres dan kebutuhan per bulan ikut berubah.
 - [ ] Catat transaksi besar (misalnya Rp500.000): baris perkiraan di Dashboard berubah oranye "Habis ±tanggal, kurang N hari" dan tooltip-nya memberi batas belanja aman per hari.
 - [ ] Di Utang & Patungan pilih "Bagi patungan", isi Rp100.000 dengan teman "Raka, Dinda": tercatat dua piutang Rp33.334 berstatus Tagih.
+- [ ] Di Laporan klik "Ekspor HTML", simpan, lalu buka file-nya di browser: tampil ringkasan, porsi per kategori, dan daftar transaksi periode itu.
 - [ ] Centang "kos ditanggung orang tua": dana tersedia naik sebesar biaya kos.
 - [ ] Target tabungan di atas batas: ditolak dengan pesan.
 - [ ] Ganti kota ke Surabaya: faktor dan batas tier berubah, rekomendasi hiburan mengikuti kota.
