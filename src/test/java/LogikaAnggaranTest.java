@@ -10,6 +10,7 @@ import model.TempatHiburan;
 import model.TierAnggaran;
 import model.Transaksi;
 import model.PresetTransaksi;
+import model.TujuanTabungan;
 import service.PerbandinganKategori;
 import service.RingkasanPeriode;
 import service.SistemKeuangan;
@@ -475,6 +476,54 @@ public final class LogikaAnggaranTest {
                 Uji.sama("2jt", util.RupiahFormatter.formatRingkas(2_000_000), "jutaan");
                 Uji.sama("1,3jt", util.RupiahFormatter.formatRingkas(1_250_000), "dibulatkan ke atas");
                 Uji.sama("Rp500", util.RupiahFormatter.formatRingkas(500), "di bawah seribu");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("Tujuan tabungan: kebutuhan per bulan/hari, tenggat, nama unik", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = Uji.sistemKosong(f);
+                // 18 Nov 2026 -> 17 Jan 2027 = 60 hari = 2 bulan.
+                TujuanTabungan hp = s.tambahTujuan("  HP baru ", 1_000_000, 400_000, LocalDate.of(2027, 1, 17));
+                Uji.sama("HP baru", hp.getNama(), "nama dirapikan");
+                Uji.sama(600_000L, hp.getSisa(), "sisa");
+                Uji.kira(0.4, hp.getRasio(), 1e-9, "rasio progres");
+                Uji.sama(60L, hp.hariTersisa(s.hariIni()), "hari tersisa");
+                Uji.sama(300_000L, hp.butuhPerBulan(s.hariIni()), "600rb / 2 bulan");
+                Uji.sama(10_000L, hp.butuhPerHari(s.hariIni()), "600rb / 60 hari");
+
+                // 61 hari dibulatkan ke 3 bulan, hasil dibulatkan ke atas.
+                TujuanTabungan tiket = s.tambahTujuan("Tiket konser", 1_000_000, 0, LocalDate.of(2027, 1, 18));
+                Uji.sama(333_334L, tiket.butuhPerBulan(s.hariIni()), "dibulatkan ke atas");
+                TujuanTabungan darurat = s.tambahTujuan("Dana darurat", 500_000, 0, null);
+                Uji.sama(0L, darurat.butuhPerBulan(s.hariIni()), "tanpa tenggat tidak dihitung");
+                Uji.sama(633_334L, s.getTotalButuhPerBulan(), "total kebutuhan per bulan");
+
+                Uji.ditolak(() -> s.tambahTujuan("hp BARU", 500_000, 0, null), "sudah ada", "nama kembar ditolak");
+                Uji.ditolak(() -> s.tambahTujuan("Motor", 0, 0, null), "lebih dari Rp0", "target nol ditolak");
+                Uji.ditolak(() -> s.tambahTujuan("Motor", 1_000, -1, null), "negatif", "terkumpul negatif ditolak");
+                Uji.ditolak(() -> s.tambahTujuan("Motor", 1_000, 0, s.hariIni()), "setelah hari ini", "tenggat hari ini ditolak");
+                Uji.ditolak(() -> s.tambahTujuan("Motor;bekas", 1_000, 0, null), "';'", "titik koma ditolak");
+
+                s.ubahTujuan(hp.getIdTujuan(), "HP baru", 1_000_000, 1_200_000, hp.getTenggat());
+                TujuanTabungan hpBaru = s.cariTujuan(hp.getIdTujuan());
+                Uji.benar(hpBaru.isTercapai(), "terkumpul melebihi target = tercapai");
+                Uji.sama(0L, hpBaru.getSisa(), "sisa tidak negatif");
+                Uji.sama(0L, hpBaru.butuhPerBulan(s.hariIni()), "tercapai tidak butuh setoran");
+                Uji.ditolak(() -> s.ubahTujuan(hp.getIdTujuan(), "Tiket konser", 1_000_000, 0, null), "sudah ada",
+                        "ubah ke nama tujuan lain ditolak");
+                Uji.sama("HP baru", s.cariTujuan(hp.getIdTujuan()).getNama(), "ubah gagal tidak mengubah apa pun");
+
+                TujuanTabungan lewat = new TujuanTabungan("X", "Lama", 100_000, 20_000, LocalDate.of(2026, 11, 1));
+                Uji.benar(lewat.isLewatTenggat(s.hariIni()), "lewat tenggat");
+                Uji.sama(80_000L, lewat.butuhPerBulan(s.hariIni()), "lewat tenggat: butuh seluruh sisa");
+
+                long saldo = s.getSaldo();
+                s.hapusTujuan(tiket.getIdTujuan());
+                Uji.sama(2, s.getDaftarTujuan().size(), "tujuan terhapus");
+                Uji.sama(saldo, s.getSaldo(), "tujuan tidak menyentuh saldo");
             } finally {
                 Uji.hapusFolder(f);
             }

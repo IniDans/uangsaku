@@ -22,6 +22,7 @@ import model.PengeluaranHarian;
 import model.PengeluaranTetap;
 import model.Peringatan;
 import model.PresetTransaksi;
+import model.TujuanTabungan;
 import model.TargetTabungan;
 import model.TempatHiburan;
 import model.TierAnggaran;
@@ -64,6 +65,10 @@ public class SistemKeuangan {
     private final List<Peringatan> daftarPeringatan = new ArrayList<>();
     private final List<Kota> daftarKota = new ArrayList<>();
     private final List<PresetTransaksi> daftarPreset = new ArrayList<>();
+    private final List<TujuanTabungan> daftarTujuan = new ArrayList<>();
+
+    /** Batas jumlah tujuan tabungan. */
+    public static final int MAKS_TUJUAN = 10;
 
     /** Batas preset catat cepat, agar deretan tombolnya tetap ringkas. */
     public static final int MAKS_PRESET = 8;
@@ -120,6 +125,8 @@ public class SistemKeuangan {
         daftarPeringatan.addAll(repository.muatPeringatan());
         daftarPreset.clear();
         daftarPreset.addAll(repository.muatPreset());
+        daftarTujuan.clear();
+        daftarTujuan.addAll(repository.muatTujuan());
         hitungUlangAnggaran();
     }
 
@@ -136,6 +143,7 @@ public class SistemKeuangan {
             repository.simpanTempatHiburan(daftarTempatHiburan);
             repository.simpanPeringatan(daftarPeringatan);
             repository.simpanPreset(daftarPreset);
+            repository.simpanTujuan(daftarTujuan);
             config.simpan();
         } catch (IOException e) {
             throw new IllegalStateException("Perubahan tercatat, tetapi gagal disimpan ke file: " + e.getMessage(), e);
@@ -511,6 +519,67 @@ public class SistemKeuangan {
         }
         targetTabungan.setTargetTabungan(nominal);
         setelahPerubahan(null);
+    }
+
+    // ---------------- Tujuan tabungan ----------------
+
+    public List<TujuanTabungan> getDaftarTujuan() {
+        return List.copyOf(daftarTujuan);
+    }
+
+    public TujuanTabungan tambahTujuan(String nama, long target, long terkumpul, LocalDate tenggat) {
+        TujuanTabungan baru = new TujuanTabungan(buatId("TJN"), nama, target, terkumpul, tenggat);
+        cekTujuan(baru.getNama(), tenggat, null);
+        if (daftarTujuan.size() >= MAKS_TUJUAN) {
+            throw new IllegalArgumentException("Tujuan tabungan maksimal " + MAKS_TUJUAN + ". Hapus yang sudah tidak dipakai.");
+        }
+        daftarTujuan.add(baru);
+        simpanSemua();
+        return baru;
+    }
+
+    /** Tenggat lama yang sudah lewat boleh dipertahankan; tenggat baru harus setelah hari ini. */
+    public void ubahTujuan(String idTujuan, String nama, long target, long terkumpul, LocalDate tenggat) {
+        TujuanTabungan t = cariTujuan(idTujuan);
+        TujuanTabungan calon = new TujuanTabungan(idTujuan, nama, target, terkumpul, tenggat); // validasi dulu
+        cekTujuan(calon.getNama(), java.util.Objects.equals(tenggat, t.getTenggat()) ? null : tenggat, t);
+        t.ubah(nama, target, terkumpul, tenggat);
+        simpanSemua();
+    }
+
+    public void hapusTujuan(String idTujuan) {
+        daftarTujuan.remove(cariTujuan(idTujuan));
+        simpanSemua();
+    }
+
+    public TujuanTabungan cariTujuan(String idTujuan) {
+        for (TujuanTabungan t : daftarTujuan) {
+            if (t.getIdTujuan().equals(idTujuan)) {
+                return t;
+            }
+        }
+        throw new IllegalArgumentException("Tujuan tabungan tidak ditemukan.");
+    }
+
+    /** Total yang perlu disisihkan per bulan agar semua tujuan bertenggat tercapai tepat waktu. */
+    public long getTotalButuhPerBulan() {
+        long total = 0;
+        for (TujuanTabungan t : daftarTujuan) {
+            total += t.butuhPerBulan(hariIni());
+        }
+        return total;
+    }
+
+    /** Nama unik; tenggat (bila diisi atau diubah) harus setelah hari ini. */
+    private void cekTujuan(String nama, LocalDate tenggatBaru, TujuanTabungan kecuali) {
+        for (TujuanTabungan t : daftarTujuan) {
+            if (t != kecuali && t.getNama().equalsIgnoreCase(nama)) {
+                throw new IllegalArgumentException("Tujuan \"" + nama + "\" sudah ada.");
+            }
+        }
+        if (tenggatBaru != null && !tenggatBaru.isAfter(hariIni())) {
+            throw new IllegalArgumentException("Tenggat harus setelah hari ini.");
+        }
     }
 
     // =====================================================================

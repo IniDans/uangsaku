@@ -44,6 +44,9 @@ public final class RepositoryTest {
                 Uji.sama(5, s.getPerbandinganKategori().size(), "seed punya periode pembanding");
                 Uji.sama(4, s.getDaftarPreset().size(), "4 preset catat cepat");
                 Uji.sama("Makan siang", s.getDaftarPreset().get(0).getKeterangan(), "preset pertama");
+                Uji.sama(3, s.getDaftarTujuan().size(), "3 tujuan tabungan");
+                Uji.benar(s.getDaftarTujuan().get(2).isTercapai(), "dana darurat sudah tercapai");
+                Uji.sama(400_000L, s.getTotalButuhPerBulan(), "seed: butuh 300rb + 100rb per bulan");
                 Uji.sama(43, s.getDaftarTempatHiburan().size(), "43 tempat hiburan");
                 Uji.sama(945_000L, s.getTotalPengeluaranTetap(), "total tetap");
                 Uji.sama(855_000L, s.getAnggaran().getDanaTersedia(), "dana tersedia");
@@ -94,12 +97,19 @@ public final class RepositoryTest {
                 s.ubahPersentaseBudget(0.65, 0.35);
                 s.hapusPreset(s.getDaftarPreset().get(1).getIdPreset()); // Bensin
                 s.tambahPreset("Makan", "Nasi kuning", 10_000);
+                String idLaptop = s.getDaftarTujuan().get(0).getIdTujuan();
+                s.ubahTujuan(idLaptop, "Laptop baru", 5_000_000, 2_500_000, LocalDate.of(2027, 8, 1));
+                s.tambahTujuan("Sepatu", 400_000, 0, null);
 
                 SistemKeuangan baru = Uji.sistemDari(data, SEED);
                 Uji.sama(4, baru.getDaftarPreset().size(), "preset tersimpan");
                 Uji.sama("Kopi", baru.getDaftarPreset().get(1).getKeterangan(), "preset yang dihapus tidak kembali");
                 Uji.sama("Nasi kuning", baru.getDaftarPreset().get(3).getKeterangan(), "preset baru di akhir");
                 Uji.sama(10_000L, baru.getDaftarPreset().get(3).getNominal(), "nominal preset");
+                Uji.sama(4, baru.getDaftarTujuan().size(), "tujuan tersimpan");
+                Uji.sama(2_500_000L, baru.getDaftarTujuan().get(0).getTerkumpul(), "terkumpul tersimpan");
+                Uji.sama(LocalDate.of(2027, 8, 1), baru.getDaftarTujuan().get(0).getTenggat(), "tenggat tersimpan");
+                Uji.benar(baru.getDaftarTujuan().get(3).getTenggat() == null, "tujuan tanpa tenggat tetap tanpa tenggat");
                 Uji.sama(s.getSaldo(), baru.getSaldo(), "saldo");
                 Uji.sama(3_390_000L, baru.getSaldo(), "saldo setelah transaksi 40rb");
                 Uji.sama(31, baru.getDaftarTransaksi().size(), "jumlah transaksi");

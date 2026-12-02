@@ -17,6 +17,7 @@ import model.Mahasiswa;
 import model.PengeluaranTetap;
 import model.Peringatan;
 import model.PresetTransaksi;
+import model.TujuanTabungan;
 import model.TargetTabungan;
 import model.TempatHiburan;
 import model.Transaksi;
@@ -43,10 +44,11 @@ public class FileRepository {
     private static final int MAKS_PERCOBAAN_TULIS = 5;
     public static final String FILE_KOTA = "kota.csv";
     public static final String FILE_PRESET = "preset_transaksi.csv";
+    public static final String FILE_TUJUAN = "tujuan_tabungan.csv";
 
     private static final List<String> SEMUA_FILE = List.of(FILE_MAHASISWA, FILE_DOMPET, FILE_KIRIMAN,
             FILE_PENGELUARAN_TETAP, FILE_TABUNGAN, FILE_TRANSAKSI, FILE_TEMPAT_HIBURAN, FILE_PERINGATAN, FILE_KOTA,
-            FILE_PRESET);
+            FILE_PRESET, FILE_TUJUAN);
 
     private final Path folderData;
     private final Path folderSeed;
@@ -162,6 +164,29 @@ public class FileRepository {
             }
         }
         return hasil;
+    }
+
+    public List<TujuanTabungan> muatTujuan() {
+        List<TujuanTabungan> hasil = new ArrayList<>();
+        for (Baris b : bacaBaris(FILE_TUJUAN, 5)) {
+            try {
+                String tenggat = b.kolom[4].trim();
+                hasil.add(new TujuanTabungan(b.kolom[0], b.kolom[1], Long.parseLong(b.kolom[2].trim()),
+                        Long.parseLong(b.kolom[3].trim()), tenggat.isEmpty() ? null : DateHelper.dariIso(tenggat)));
+            } catch (RuntimeException e) {
+                lewati(FILE_TUJUAN, b, e);
+            }
+        }
+        return hasil;
+    }
+
+    public void simpanTujuan(List<TujuanTabungan> daftar) throws IOException {
+        List<String> baris = new ArrayList<>();
+        for (TujuanTabungan t : daftar) {
+            baris.add(gabung(t.getIdTujuan(), t.getNama(), t.getTarget(), t.getTerkumpul(),
+                    t.getTenggat() == null ? "" : DateHelper.keIso(t.getTenggat())));
+        }
+        tulisFile(FILE_TUJUAN, "idTujuan;nama;target;terkumpul;tenggat", baris);
     }
 
     public List<PresetTransaksi> muatPreset() {
