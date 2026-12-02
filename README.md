@@ -5,6 +5,16 @@ Proyek mata kuliah Advanced Programming (OOP).
 
 Tanpa database, tanpa server, tanpa API eksternal. Semua data disimpan sebagai file CSV di folder `data/`.
 
+## Unduh aplikasi (Windows)
+
+[![Unduh UangSaku untuk Windows](https://img.shields.io/badge/Unduh-UangSaku%20untuk%20Windows-0F766E?style=for-the-badge)](https://github.com/IniDans/uangsaku/releases/latest/download/UangSaku-windows.zip)
+
+1. Unduh **[UangSaku-windows.zip](https://github.com/IniDans/uangsaku/releases/latest/download/UangSaku-windows.zip)** (sekitar 45 MB).
+2. Ekstrak zip-nya, lalu jalankan `UangSaku\UangSaku.exe`.
+
+Tidak perlu memasang Java, karena runtime-nya sudah ikut di dalam paket. Data tersimpan di folder `data\`
+di samping `.exe`. Versi sebelumnya ada di halaman [Releases](https://github.com/IniDans/uangsaku/releases).
+
 ## Cara menjalankan
 
 Kebutuhan: **JDK 17 atau lebih baru**. Tidak perlu Maven/Gradle atau library tambahan.
