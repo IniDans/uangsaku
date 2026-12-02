@@ -163,10 +163,12 @@ public class FileRepository {
 
     public List<TempatHiburan> muatTempatHiburan() {
         List<TempatHiburan> hasil = new ArrayList<>();
-        for (Baris b : bacaBaris(FILE_TEMPAT_HIBURAN, 6)) {
+        // 7 kolom (dengan kategori); file format lama 6 kolom tetap terbaca dengan kategori "Lainnya".
+        for (Baris b : bacaBaris(FILE_TEMPAT_HIBURAN, 6, 7)) {
             try {
+                String kategori = b.kolom.length > 6 ? b.kolom[6].trim() : TempatHiburan.LAINNYA;
                 hasil.add(new TempatHiburan(b.kolom[0], b.kolom[1], b.kolom[2], Long.parseLong(b.kolom[3].trim()),
-                        Long.parseLong(b.kolom[4].trim()), b.kolom[5].trim()));
+                        Long.parseLong(b.kolom[4].trim()), b.kolom[5].trim(), kategori));
             } catch (RuntimeException e) {
                 lewati(FILE_TEMPAT_HIBURAN, b, e);
             }
@@ -241,9 +243,9 @@ public class FileRepository {
         List<String> baris = new ArrayList<>();
         for (TempatHiburan t : daftar) {
             baris.add(gabung(t.getNamaTempat(), t.getLokasi(), t.getKota(), t.getBiayaMinimum(),
-                    t.getBiayaMaksimum(), t.getTier()));
+                    t.getBiayaMaksimum(), t.getTier(), t.getKategori()));
         }
-        tulisFile(FILE_TEMPAT_HIBURAN, "namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier", baris);
+        tulisFile(FILE_TEMPAT_HIBURAN, "namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier;kategori", baris);
     }
 
     public void simpanPeringatan(List<Peringatan> daftar) throws IOException {
@@ -269,6 +271,10 @@ public class FileRepository {
 
     /** Membaca semua baris data (tanpa header). Baris dengan jumlah kolom salah dilewati. */
     private List<Baris> bacaBaris(String namaFile, int jumlahKolom) {
+        return bacaBaris(namaFile, jumlahKolom, jumlahKolom);
+    }
+
+    private List<Baris> bacaBaris(String namaFile, int minKolom, int maksKolom) {
         Path file = folderData.resolve(namaFile);
         if (!Files.exists(file)) {
             return Collections.emptyList();
@@ -287,9 +293,10 @@ public class FileRepository {
                 continue;
             }
             String[] kolom = teks.split(DELIMITER, -1);
-            if (kolom.length != jumlahKolom) {
+            if (kolom.length < minKolom || kolom.length > maksKolom) {
+                String butuh = minKolom == maksKolom ? String.valueOf(minKolom) : minKolom + "-" + maksKolom;
                 System.err.println("[FileRepository] " + namaFile + " baris " + (i + 1)
-                        + " dilewati: butuh " + jumlahKolom + " kolom, ditemukan " + kolom.length + ".");
+                        + " dilewati: butuh " + butuh + " kolom, ditemukan " + kolom.length + ".");
                 continue;
             }
             hasil.add(new Baris(i + 1, kolom));

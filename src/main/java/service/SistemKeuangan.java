@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -559,8 +560,13 @@ public class SistemKeuangan {
     // =====================================================================
 
     public void tambahTempatHiburan(String nama, String lokasi, String namaKota, long biayaMin, long biayaMaks, String tier) {
+        tambahTempatHiburan(nama, lokasi, namaKota, biayaMin, biayaMaks, tier, TempatHiburan.LAINNYA);
+    }
+
+    public void tambahTempatHiburan(String nama, String lokasi, String namaKota, long biayaMin, long biayaMaks,
+                                    String tier, String kategori) {
         Kota kota = cariKotaWajib(namaKota);
-        TempatHiburan baru = new TempatHiburan(nama, lokasi, kota.getNamaKota(), biayaMin, biayaMaks, tier);
+        TempatHiburan baru = new TempatHiburan(nama, lokasi, kota.getNamaKota(), biayaMin, biayaMaks, tier, kategori);
         for (TempatHiburan t : daftarTempatHiburan) {
             if (t.getNamaTempat().equalsIgnoreCase(baru.getNamaTempat()) && t.getKota().equalsIgnoreCase(baru.getKota())) {
                 throw new IllegalArgumentException("Tempat " + baru.getNamaTempat() + " di " + baru.getKota() + " sudah ada.");
@@ -590,7 +596,7 @@ public class SistemKeuangan {
     }
 
     /** Tempat di kota mahasiswa yang biaya minimumnya terjangkau sisa budget hiburan, termurah dulu. */
-    public List<TempatHiburan> getRekomendasiHiburan() {
+    public List<TempatHiburan> getHiburanTerjangkau() {
         long budget = getSisaBudgetHiburan();
         List<TempatHiburan> hasil = new ArrayList<>();
         for (TempatHiburan t : getTempatHiburanKotaMahasiswa()) {
@@ -600,6 +606,35 @@ public class SistemKeuangan {
         }
         hasil.sort(Comparator.comparingLong(TempatHiburan::getBiayaMinimum).thenComparing(TempatHiburan::getNamaTempat));
         return hasil;
+    }
+
+    /** Tempat terjangkau yang kategorinya sesuai selera mahasiswa (selera kosong = semua kategori). */
+    public List<TempatHiburan> getRekomendasiHiburan() {
+        List<String> selera = getSeleraHiburan();
+        List<TempatHiburan> hasil = new ArrayList<>();
+        for (TempatHiburan t : getHiburanTerjangkau()) {
+            if (t.cocokkanSelera(selera)) {
+                hasil.add(t);
+            }
+        }
+        return hasil;
+    }
+
+    public List<String> getSeleraHiburan() {
+        return config.getSelera();
+    }
+
+    /** Menyimpan selera hiburan. Daftar kosong berarti semua kategori. */
+    public void ubahSeleraHiburan(Collection<String> selera) {
+        List<String> baku = new ArrayList<>();
+        for (String s : selera) {
+            String k = TempatHiburan.kategoriBaku(s);
+            if (!baku.contains(k)) {
+                baku.add(k);
+            }
+        }
+        config.setSelera(baku);
+        setelahPerubahan(null);
     }
 
     // =====================================================================

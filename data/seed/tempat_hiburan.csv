@@ -1,13 +1,44 @@
-namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier
-Alun-Alun Tugu;Klojen;Malang (Kota);0;20000;Hemat
-Car Free Day Ijen;Jl. Ijen;Malang (Kota);0;30000;Hemat
-Alun-Alun Merdeka;Klojen;Malang (Kota);0;25000;Hemat
-Kampung Warna-Warni Jodipan;Blimbing;Malang (Kota);5000;25000;Hemat
-Hutan Kota Malabar;Klojen;Malang (Kota);0;15000;Hemat
-Taman Rekreasi Senaputra;Klojen;Malang (Kota);10000;40000;Hemat
-Matos;Lowokwaru;Malang (Kota);20000;100000;Sedang
-MOG;Klojen;Malang (Kota);20000;100000;Sedang
-Nonton bioskop di mal;Klojen;Malang (Kota);35000;60000;Sedang
-Kafe Soekarno-Hatta;Lowokwaru;Malang (Kota);25000;75000;Sedang
-Jatim Park 2;Batu;Batu;100000;200000;Lumayan
-Museum Angkut;Batu;Batu;100000;150000;Lumayan
+namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier;kategori
+Warkop dekat kampus;Lowokwaru;Malang (Kota);5000;20000;Hemat;Nongkrong & nugas
+Perpustakaan Umum Kota Malang;Jl. Ijen;Malang (Kota);0;10000;Hemat;Nongkrong & nugas
+Kafe nugas 24 jam;Lowokwaru;Malang (Kota);15000;45000;Hemat;Nongkrong & nugas
+Kafe Soekarno-Hatta;Lowokwaru;Malang (Kota);25000;75000;Sedang;Nongkrong & nugas
+Angkringan malam;Lowokwaru;Malang (Kota);10000;25000;Hemat;Kuliner
+Kuliner Pasar Oro-Oro Dowo;Klojen;Malang (Kota);15000;40000;Hemat;Kuliner
+Bakso President;Klojen;Malang (Kota);20000;45000;Sedang;Kuliner
+Alun-Alun Tugu;Klojen;Malang (Kota);0;20000;Hemat;Taman & alam
+Alun-Alun Merdeka;Klojen;Malang (Kota);0;25000;Hemat;Taman & alam
+Hutan Kota Malabar;Klojen;Malang (Kota);0;15000;Hemat;Taman & alam
+Taman Rekreasi Senaputra;Klojen;Malang (Kota);10000;40000;Hemat;Taman & alam
+Car Free Day Ijen;Jl. Ijen;Malang (Kota);0;30000;Hemat;Olahraga
+Jogging Stadion Gajayana;Klojen;Malang (Kota);0;10000;Hemat;Olahraga
+Badminton patungan;Lowokwaru;Malang (Kota);10000;25000;Hemat;Olahraga
+Futsal patungan;Lowokwaru;Malang (Kota);15000;30000;Hemat;Olahraga
+Gigs musik kampus;Lowokwaru;Malang (Kota);0;50000;Hemat;Nonton & musik
+Karaoke patungan;Klojen;Malang (Kota);30000;75000;Sedang;Nonton & musik
+Nonton bioskop di mal;Klojen;Malang (Kota);35000;60000;Sedang;Nonton & musik
+Thrifting Pasar Comboran;Klojen;Malang (Kota);20000;100000;Hemat;Mal & thrifting
+Matos;Lowokwaru;Malang (Kota);20000;100000;Sedang;Mal & thrifting
+MOG;Klojen;Malang (Kota);20000;100000;Sedang;Mal & thrifting
+Kampung Warna-Warni Jodipan;Blimbing;Malang (Kota);5000;25000;Hemat;Wisata & museum
+Candi Singosari;Singosari;Kabupaten Malang;0;15000;Hemat;Wisata & museum
+Coban Rondo;Pujon;Kabupaten Malang;15000;50000;Hemat;Taman & alam
+Pantai Balekambang;Bantur;Kabupaten Malang;15000;60000;Sedang;Taman & alam
+Pantai Goa Cina;Sumbermanjing Wetan;Kabupaten Malang;15000;60000;Sedang;Taman & alam
+Alun-Alun Batu;Batu;Batu;0;30000;Hemat;Taman & alam
+Paralayang Gunung Banyak;Songgokerto;Batu;10000;40000;Hemat;Taman & alam
+Coban Rais;Oro-Oro Ombo;Batu;15000;40000;Hemat;Taman & alam
+Selecta;Bumiaji;Batu;40000;100000;Sedang;Taman & alam
+Jatim Park 2;Batu;Batu;100000;200000;Lumayan;Wisata & museum
+Museum Angkut;Batu;Batu;100000;150000;Lumayan;Wisata & museum
+House of Sampoerna;Krembangan;Surabaya;0;10000;Hemat;Wisata & museum
+Pantai Kenjeran;Bulak;Surabaya;0;25000;Hemat;Taman & alam
+Jalan Tunjungan malam;Genteng;Surabaya;0;40000;Hemat;Kuliner
+Tunjungan Plaza;Tegalsari;Surabaya;20000;100000;Sedang;Mal & thrifting
+Lawang Sewu;Semarang Tengah;Semarang;10000;30000;Hemat;Wisata & museum
+Kota Lama Semarang;Semarang Utara;Semarang;0;30000;Hemat;Wisata & museum
+Simpang Lima;Semarang Selatan;Semarang;0;30000;Hemat;Kuliner
+Angkringan Kopi Joss;Gedongtengen;Yogyakarta (Kota);5000;20000;Hemat;Kuliner
+Malioboro;Gedongtengen;Yogyakarta (Kota);0;50000;Hemat;Mal & thrifting
+Alun-Alun Kidul;Kraton;Yogyakarta (Kota);0;25000;Hemat;Taman & alam
+Taman Pintar;Gondomanan;Yogyakarta (Kota);10000;40000;Hemat;Wisata & museum

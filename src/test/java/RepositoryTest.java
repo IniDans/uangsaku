@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import model.Kota;
 import model.Peringatan;
+import model.TempatHiburan;
 import model.TierAnggaran;
 import model.Transaksi;
 import repository.FileRepository;
@@ -38,7 +39,7 @@ public final class RepositoryTest {
                 Uji.sama("Malang (Kota)", s.getMahasiswa().getKota().getNamaKota(), "kota dummy");
                 Uji.sama(6, s.getDaftarKota().size(), "6 kota");
                 Uji.sama(12, s.getDaftarTransaksi().size(), "12 transaksi");
-                Uji.sama(12, s.getDaftarTempatHiburan().size(), "12 tempat hiburan");
+                Uji.sama(43, s.getDaftarTempatHiburan().size(), "43 tempat hiburan");
                 Uji.sama(945_000L, s.getTotalPengeluaranTetap(), "total tetap");
                 Uji.sama(855_000L, s.getAnggaran().getDanaTersedia(), "dana tersedia");
                 Uji.sama(208_000L, s.getTotalTransaksiPeriode(), "total transaksi November");
@@ -47,7 +48,11 @@ public final class RepositoryTest {
                 Uji.sama(s.getTotalKiriman() - 208_000L, s.getSaldo(), "saldo konsisten = kiriman - transaksi");
                 Uji.sama(TierAnggaran.SEDANG, s.getTierSaatIni().getNamaTier(), "tier Sedang");
                 Uji.sama(176_500L, s.getSisaBudgetHiburan(), "sisa hiburan 256.500 - 80.000");
-                Uji.sama(10, s.getRekomendasiHiburan().size(), "10 tempat Malang terjangkau, Batu tidak ikut");
+                Uji.sama(22, s.getRekomendasiHiburan().size(), "22 tempat Malang terjangkau, kota lain tidak ikut");
+                Uji.benar(s.getSeleraHiburan().isEmpty(), "selera awal kosong = semua kategori");
+                for (TempatHiburan t : s.getDaftarTempatHiburan()) {
+                    Uji.benar(!t.getKategori().equals(TempatHiburan.LAINNYA), "seed berkategori: " + t.getNamaTempat());
+                }
                 Uji.sama(0, s.getDaftarPeringatan().size(), "belum ada peringatan");
             } finally {
                 Uji.hapusFolder(f);
@@ -77,7 +82,9 @@ public final class RepositoryTest {
                 s.ubahProfil("Mahasiswa Uji", "Surabaya");
                 s.setStatusKosDitanggung(true);
                 s.setTargetTabungan(300_000);
-                s.tambahTempatHiburan("Taman Bungkul", "Wonokromo", "Surabaya", 0, 20_000, TierAnggaran.HEMAT);
+                s.tambahTempatHiburan("Taman Bungkul", "Wonokromo", "Surabaya", 0, 20_000, TierAnggaran.HEMAT,
+                        "Taman & alam");
+                s.ubahSeleraHiburan(List.of("Taman & alam"));
                 s.ubahPersentaseBudget(0.65, 0.35);
 
                 SistemKeuangan baru = Uji.sistemDari(data, SEED);
@@ -94,7 +101,11 @@ public final class RepositoryTest {
                 Uji.sama(s.getAnggaran().getDanaTersedia(), baru.getAnggaran().getDanaTersedia(), "dana tersedia");
                 Uji.sama(s.getAnggaran().getBudgetMakan(), baru.getAnggaran().getBudgetMakan(), "budget makan");
                 Uji.sama(s.getTierSaatIni().getNamaTier(), baru.getTierSaatIni().getNamaTier(), "tier");
-                Uji.sama(1, baru.getRekomendasiHiburan().size(), "rekomendasi Surabaya");
+                Uji.sama(List.of("Taman & alam"), baru.getSeleraHiburan(), "selera tersimpan di config");
+                Uji.sama(2, baru.getRekomendasiHiburan().size(), "rekomendasi Surabaya sesuai selera");
+                for (TempatHiburan th : baru.getRekomendasiHiburan()) {
+                    Uji.sama("Taman & alam", th.getKategori(), "kategori tersimpan: " + th.getNamaTempat());
+                }
                 Kota jakarta = null;
                 for (Kota k : baru.getDaftarKota()) {
                     if (k.getNamaKota().equals("Jakarta")) {
@@ -142,6 +153,29 @@ public final class RepositoryTest {
                 Uji.sama(1.10, s.hitungFaktor(s.getDaftarKota().get(1)), "persen 10 terbaca");
                 Uji.sama(1, s.getDaftarPeringatan().size(), "peringatan jenis asing dilewati");
                 Uji.sama(Peringatan.Jenis.SISA_MENIPIS, s.getDaftarPeringatan().get(0).getJenis(), "jenis peringatan");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
+        Uji.kasus("tempat_hiburan.csv format lama (tanpa kategori) tetap terbaca", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                Path data = f.resolve("data");
+                tulis(data.resolve(FileRepository.FILE_TEMPAT_HIBURAN),
+                        "namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier",
+                        "Alun-Alun Tugu;Klojen;Malang (Kota);0;20000;Hemat",
+                        "Warkop;Lowokwaru;Malang (Kota);5000;20000;Hemat;kuliner",
+                        "Kategori asing;Klojen;Malang (Kota);0;10000;Hemat;Mancing");
+                SistemKeuangan s = Uji.sistemDari(data, SEED);
+                List<TempatHiburan> semua = s.getDaftarTempatHiburan();
+                Uji.sama(2, semua.size(), "baris berkategori asing dilewati");
+                Uji.sama(TempatHiburan.LAINNYA, semua.get(0).getKategori(), "baris 6 kolom = Lainnya");
+                Uji.sama("Kuliner", semua.get(1).getKategori(), "kategori dinormalkan");
+                s.ubahSeleraHiburan(List.of("Kuliner"));
+                List<String> baris = Files.readAllLines(data.resolve(FileRepository.FILE_TEMPAT_HIBURAN));
+                Uji.benar(baris.get(0).endsWith(";kategori"), "header baru ditulis saat disimpan");
+                Uji.sama("Alun-Alun Tugu;Klojen;Malang (Kota);0;20000;Hemat;Lainnya", baris.get(1), "baris lama dilengkapi");
             } finally {
                 Uji.hapusFolder(f);
             }

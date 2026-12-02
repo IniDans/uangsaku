@@ -258,6 +258,36 @@ public final class LogikaAnggaranTest {
             }
         });
 
+        Uji.kasus("Selera hiburan menyaring rekomendasi", () -> {
+            Path f = Uji.folderSementara();
+            try {
+                SistemKeuangan s = skenarioDasar(f);
+                s.tambahTempatHiburan("Futsal", "Lowokwaru", "Malang (Kota)", 15_000, 30_000, TierAnggaran.HEMAT,
+                        "olahraga");
+                s.tambahTempatHiburan("Warkop", "Lowokwaru", "Malang (Kota)", 5_000, 20_000, TierAnggaran.HEMAT,
+                        "Nongkrong & nugas");
+                s.tambahTempatHiburan("Alun-Alun Tugu", "Klojen", "Malang (Kota)", 0, 20_000, TierAnggaran.HEMAT,
+                        "Taman & alam");
+                Uji.sama(3, s.getRekomendasiHiburan().size(), "selera kosong = semua kategori");
+
+                s.ubahSeleraHiburan(List.of("Olahraga", "nongkrong & NUGAS", "Olahraga"));
+                Uji.sama(List.of("Olahraga", "Nongkrong & nugas"), s.getSeleraHiburan(), "selera dinormalkan, tanpa duplikat");
+                Uji.sama(List.of("Warkop", "Futsal"), namaTempat(s.getRekomendasiHiburan()),
+                        "hanya kategori pilihan, urut termurah");
+                Uji.sama(3, s.getHiburanTerjangkau().size(), "daftar terjangkau tidak terpengaruh selera");
+
+                Uji.ditolak(() -> s.ubahSeleraHiburan(List.of("Mancing")), "Kategori", "kategori asing ditolak");
+                Uji.sama(2, s.getSeleraHiburan().size(), "selera lama tetap setelah input ditolak");
+                Uji.ditolak(() -> s.tambahTempatHiburan("X", "x", "Malang (Kota)", 0, 1, TierAnggaran.HEMAT, "Mancing"),
+                        "Kategori", "tempat berkategori asing ditolak");
+
+                s.ubahSeleraHiburan(List.of());
+                Uji.sama(3, s.getRekomendasiHiburan().size(), "kembali ke semua kategori");
+            } finally {
+                Uji.hapusFolder(f);
+            }
+        });
+
         Uji.kasus("Periode 1 hari: budget harian = dana tersedia", () -> {
             Path f = Uji.folderSementara();
             try {

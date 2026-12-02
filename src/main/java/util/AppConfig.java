@@ -6,6 +6,11 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 /**
@@ -22,6 +27,7 @@ public class AppConfig {
     private static final String KEY_AMBANG_SISA = "peringatan.ambangSisa";
     private static final String KEY_AMBANG_TETAP = "peringatan.ambangPengeluaranTetap";
     private static final String KEY_KOTA_ACUAN = "kota.acuan";
+    private static final String KEY_SELERA = "hiburan.selera";
 
     // Nilai default (data dummy pengalaman pribadi, kota acuan Malang)
     public static final double DEFAULT_PERSEN_MAKAN = 0.70;
@@ -42,6 +48,7 @@ public class AppConfig {
     private double ambangSisa = DEFAULT_AMBANG_SISA;
     private double ambangPengeluaranTetap = DEFAULT_AMBANG_TETAP;
     private String kotaAcuan = DEFAULT_KOTA_ACUAN;
+    private final List<String> selera = new ArrayList<>();
 
     private AppConfig(Path file) {
         this.file = file;
@@ -87,6 +94,7 @@ public class AppConfig {
         }
         String acuan = p.getProperty(KEY_KOTA_ACUAN, DEFAULT_KOTA_ACUAN).trim();
         config.kotaAcuan = acuan.isEmpty() ? DEFAULT_KOTA_ACUAN : acuan;
+        config.setSelera(Arrays.asList(p.getProperty(KEY_SELERA, "").split(",")));
         return config;
     }
 
@@ -100,6 +108,7 @@ public class AppConfig {
         p.setProperty(KEY_AMBANG_SISA, String.valueOf(ambangSisa));
         p.setProperty(KEY_AMBANG_TETAP, String.valueOf(ambangPengeluaranTetap));
         p.setProperty(KEY_KOTA_ACUAN, kotaAcuan);
+        p.setProperty(KEY_SELERA, String.join(",", selera));
         if (file.getParent() != null) {
             Files.createDirectories(file.getParent());
         }
@@ -181,6 +190,22 @@ public class AppConfig {
 
     public double getAmbangPengeluaranTetap() {
         return ambangPengeluaranTetap;
+    }
+
+    /** Kategori hiburan yang disukai, dipisah koma di config. Kosong berarti semua kategori. */
+    public List<String> getSelera() {
+        return Collections.unmodifiableList(new ArrayList<>(selera));
+    }
+
+    /** Validasi nama kategori dilakukan di service; di sini hanya dibersihkan dari isian kosong dan duplikat. */
+    public void setSelera(Collection<String> daftar) {
+        selera.clear();
+        for (String s : daftar) {
+            String t = s == null ? "" : s.trim();
+            if (!t.isEmpty() && !selera.contains(t)) {
+                selera.add(t);
+            }
+        }
     }
 
     public String getKotaAcuan() {

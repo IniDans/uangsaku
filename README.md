@@ -56,7 +56,7 @@ Untuk kembali ke data awal, tutup aplikasi lalu hapus `data/*.csv` dan `data/con
 | Target Tabungan | Atur target dengan batas maksimal yang ditampilkan beserta rumusnya. |
 | Anggaran | Rincian perhitungan langkah demi langkah, tabel tier yang sudah dikali faktor kota, saran hemat. |
 | Transaksi Harian | Catat dan hapus pengeluaran harian. Konfirmasi bila melebihi sisa anggaran. |
-| Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan; kelola data tempat. |
+| Rekomendasi Hiburan | Tempat di kota rantau yang terjangkau sisa budget hiburan, disaring sesuai selera (nongkrong & nugas, kuliner, olahraga, dll.); kelola data tempat. |
 | Riwayat Peringatan | Semua peringatan beserta jumlah per jenis. |
 | Pengaturan | Profil dan kota rantau, persentase makan/hiburan, batas tier, ambang peringatan, data kota dan faktor. |
 
@@ -123,11 +123,11 @@ classDiagram
 4. **Transaksi** menyimpan id, tanggal, dan sebuah `PengeluaranHarian` (komposisi). `tambahTransaksi()` dan `hapusTransaksi()` ada di `SistemKeuangan` karena operasi itu mengelola daftar, bukan satu objek.
 5. **Polymorphism**: `Pengeluaran.hitungBiaya()` abstract. `PengeluaranTetap` mengembalikan 0 jika kategorinya Kos dan kos ditanggung orang tua; `PengeluaranHarian` mengembalikan nominal. Total dihitung lewat `List<? extends Pengeluaran>` yang memanggil `hitungBiaya()`.
 6. **Pos anggaran**: kategori Hiburan → Budget Hiburan. Makan, Jajan, Transportasi, Lainnya → Budget Makan/Kebutuhan.
-7. **Konfigurasi** di `data/config.properties` (dibuat otomatis dengan nilai default): persentase makan 0,70 dan hiburan 0,30 (jumlah ≤ 1,0), batas tier Malang, ambang sisa menipis 20%, ambang pengeluaran tetap 60% dari kiriman. Bisa diubah dari halaman Pengaturan.
+7. **Konfigurasi** di `data/config.properties` (dibuat otomatis dengan nilai default): persentase makan 0,70 dan hiburan 0,30 (jumlah ≤ 1,0), batas tier Malang, ambang sisa menipis 20%, ambang pengeluaran tetap 60% dari kiriman. Bisa diubah dari halaman Pengaturan. Selera hiburan disimpan di kunci `hiburan.selera` (kategori dipisah koma; kosong = semua) dan diatur lewat chip **Selera Anda** di halaman Rekomendasi Hiburan.
 8. **Target tabungan**: 0 ≤ target ≤ kiriman − total pengeluaran tetap. Jika lebih, input ditolak dan peringatan dibuat. Dana Tersedia tidak pernah negatif.
 9. **Peringatan** dengan jenis dan tanggal yang sama tidak dibuat dua kali.
 10. **Penyimpanan**: satu CSV per entitas di `data/`, ada header, delimiter `;`. Teks yang mengandung `;` ditolak. Tanggal di file memakai format ISO (`yyyy-MM-dd`) agar tidak ambigu; tampilan memakai format Indonesia. Baris rusak dilewati dan dicatat ke stderr.
-11. **Rekomendasi hiburan**: tempat di kota mahasiswa dengan `biayaMinimum ≤ sisa budget hiburan`, urut dari termurah.
+11. **Rekomendasi hiburan**: tempat di kota mahasiswa dengan `biayaMinimum ≤ sisa budget hiburan` dan kategori yang termasuk selera mahasiswa (selera kosong = semua kategori), urut dari termurah.
 12. **Nominal** memakai `long` (Rupiah tanpa desimal). Faktor/persentase memakai `double`, hasil kali dibulatkan dengan `Math.round`.
 
 ## Kota adaptif
@@ -187,7 +187,7 @@ Atau edit CSV saat aplikasi tertutup (delimiter `;`, baris pertama header, tangg
 | `pengeluaran_tetap.csv` | `idPengeluaran;namaPengeluaran;kategori;nominal` |
 | `tabungan.csv` | `nominalTabungan` |
 | `transaksi.csv` | `idTransaksi;tanggal;kategori;keterangan;nominal` (kategori: Makan, Jajan, Transportasi, Hiburan, Lainnya) |
-| `tempat_hiburan.csv` | `namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier` (tier: Hemat, Sedang, Lumayan, Nyaman) |
+| `tempat_hiburan.csv` | `namaTempat;lokasi;kota;biayaMinimum;biayaMaksimum;tier;kategori` (tier: Hemat, Sedang, Lumayan, Nyaman; kategori: Nongkrong & nugas, Kuliner, Taman & alam, Olahraga, Nonton & musik, Mal & thrifting, Wisata & museum, Lainnya). File lama tanpa kolom kategori tetap terbaca sebagai `Lainnya`. |
 | `kota.csv` | `namaKota;umk;persenKenaikanHarga` |
 
 Bila mengedit file langsung, pastikan `dompet.csv` sesuai (total kiriman − total transaksi), karena saldo disimpan, bukan dihitung ulang dari riwayat.
